@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, TypeAdapter, field_validator
+from pydantic import BaseModel, Field, TypeAdapter, field_validator, model_validator
 
 from hydrostations.adapters.base import BBox
 from hydrostations.schema import COMPARTMENTS, SOURCE_CLASSES
@@ -92,11 +92,28 @@ class WfsCollectionConfig(BaseModel):
     # than one layer per compartment (GGMN's groundwater layer needs
     # neither this nor variable_field).
     cql_filter: str | None = None
+    # Required alongside cql_filter -- confirmed live on both INA and
+    # DINAGUA, GeoServer's WFS KVP implementation rejects a request
+    # that carries both a native `bbox` parameter and `CQL_FILTER`
+    # ("bbox and cql_filter both specified but are mutually exclusive").
+    # A bbox query against a `cql_filter`'d collection instead folds the
+    # box into the CQL filter itself via GeoServer's ECQL `BBOX(field,
+    # minx, miny, maxx, maxy, srsName)` function -- this is that
+    # function's first argument, the layer's own geometry property name
+    # (confirmed live to vary per deployment: INA's is `geom`, DINAGUA's
+    # is `the_geom`).
+    geometry_field: str | None = None
     # Optional native "type" field, surfaced as Station.variables.
     variable_field: str | None = None
     # Optional catchment-area field, in km2 (e.g. Uruguay DINAGUA's
     # "Area (km2)") -- not every layer has an equivalent.
     catchment_area_km2_field: str | None = None
+
+    @model_validator(mode="after")
+    def _geometry_field_required_with_cql_filter(self) -> WfsCollectionConfig:
+        if self.cql_filter and not self.geometry_field:
+            raise ValueError("geometry_field is required alongside cql_filter")
+        return self
 
 
 class WfsConfig(BaseModel):

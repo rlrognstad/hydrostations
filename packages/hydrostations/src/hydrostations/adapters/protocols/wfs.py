@@ -23,6 +23,20 @@ INA's `estaciones_view` is `tipo='H'` for Q, `tipo IN ('P','M')` for P,
 but as standard as WFS itself gets in practice. GGMN's single
 groundwater layer needs neither.
 
+A `cql_filter`'d collection also needs `geometry_field`: confirmed live
+on both INA and DINAGUA, GeoServer's WFS KVP implementation rejects a
+request carrying both a native `bbox` parameter and `CQL_FILTER` at
+once ("bbox and cql_filter both specified but are mutually exclusive")
+-- a real, previously-undetected bug (no existing test exercised the
+bbox+cql_filter combination; GGMN, the only bbox-tested source at the
+time, has no `cql_filter`). A bbox query against such a collection now
+folds the box into the CQL filter itself instead, via GeoServer's ECQL
+`BBOX(geometryField, minx, miny, maxx, maxy, srsName)` function --
+`geometry_field` is that function's first argument, the layer's own
+geometry property name (confirmed live to vary per deployment: INA's
+is `geom`, DINAGUA's is `the_geom`). The plain `bbox` KVP param is
+still used as before for any collection without a `cql_filter`.
+
 `srsName=EPSG:4326` is now requested unconditionally on every GetFeature
 call, same reasoning as `arcgis_feature_server`'s `outSR=4326`: confirmed
 live, Uruguay's DINAGUA GeoServer natively returns geometry in a
@@ -108,8 +122,19 @@ class WfsAdapter(SourceAdapter):
             if cfg.sort_by:
                 params["sortBy"] = cfg.sort_by
             if collection.cql_filter:
-                params["CQL_FILTER"] = collection.cql_filter
-            if bbox is not None:
+                cql = collection.cql_filter
+                if bbox is not None:
+                    # GeoServer rejects a native `bbox` param combined
+                    # with CQL_FILTER (confirmed live on INA and
+                    # DINAGUA) -- fold the box into the filter itself
+                    # instead, same reasoning as the module docstring.
+                    cql = (
+                        f"({cql}) AND BBOX({collection.geometry_field},"
+                        f"{bbox.min_lon},{bbox.min_lat},{bbox.max_lon},{bbox.max_lat},"
+                        "'EPSG:4326')"
+                    )
+                params["CQL_FILTER"] = cql
+            elif bbox is not None:
                 params["bbox"] = (
                     f"{bbox.min_lon},{bbox.min_lat},{bbox.max_lon},{bbox.max_lat},EPSG:4326"
                 )
