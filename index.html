@@ -555,6 +555,22 @@ stations = get_stations(
 
       applySort();
     })();
+
+    // Size each self-contained viz iframe to its real content height, as
+    // reported by the embed itself via postMessage -- avoids an inner
+    // scrollbar when a legend (coverage map) or other content grows
+    // past the CSS fallback height. Works for any .viz-frame that posts
+    // this message; harmless no-op for one that doesn't.
+    (function () {
+      var frames = Array.prototype.slice.call(document.querySelectorAll('.viz-frame'));
+      window.addEventListener('message', function (event) {
+        if (!event.data || event.data.type !== 'hydrostations-viz-height') return;
+        var frame = frames.find(function (f) { return f.contentWindow === event.source; });
+        if (frame && event.data.height > 0) {
+          frame.style.height = event.data.height + 'px';
+        }
+      });
+    })();
   </script>
 </body>
 </html>
