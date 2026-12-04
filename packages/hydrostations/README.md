@@ -73,7 +73,17 @@ lookup_coverage(box(4.0, 50.0, 7.0, 54.0))
 
 `basin=` resolution is a small name-to-bounding-box lookup
 (`hydrostations.basins`) used only to pre-filter adapter API queries -- the
-bboxes are real HydroBASINS-derived bounds, not hand-drawn. For actually
+bboxes are real HydroBASINS-derived bounds, not hand-drawn. Pass a box
+directly instead with `bbox=` -- a `(min_lon, min_lat, max_lon, max_lat)`
+sequence in WGS84 degrees (the same order every register entry's own
+`coverage` field uses) or a `hydrostations.adapters.base.BBox`:
+
+```python
+stations = get_stations(bbox=(2.0, 48.5, 2.6, 49.0), compartment="Q")
+```
+
+`basin=` and `bbox=` are mutually exclusive -- passing both raises rather
+than guessing which one should win. For actually
 assigning each station to a basin/H3 cell, use
 [`hydrocrosswalk.assign_crosswalk()`](../hydrocrosswalk/) on this package's
 output:
