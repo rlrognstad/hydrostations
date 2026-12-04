@@ -407,6 +407,13 @@ class OpwEntry(SourceEntryBase):
     opw: OpwConfig = Field(default_factory=OpwConfig)
 
 
+class DmhEntry(SourceEntryBase):
+    # No config block -- nothing protocol-specific to declare: a single
+    # compartment, one flat JSON endpoint with metadata and the latest
+    # observation bundled together, same reasoning as AmeriFlux.
+    protocol: Literal["dmh_emas"]
+
+
 SourceEntry = Annotated[
     KiwisEntry
     | WfsEntry
@@ -427,7 +434,8 @@ SourceEntry = Annotated[
     | PsmslEntry
     | SocrataEntry
     | GlobeEntry
-    | OpwEntry,
+    | OpwEntry
+    | DmhEntry,
     Field(discriminator="protocol"),
 ]
 SourceEntryAdapter: TypeAdapter[SourceEntry] = TypeAdapter(SourceEntry)

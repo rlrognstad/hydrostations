@@ -51,8 +51,11 @@ support; only 2 of 16 councils wired up so far), **DINAGUA** (Uruguay,
 Q + GW — third `wfs` protocol user, the one that needed `srsName`
 reprojection and `catchment_area_km2_field` support, plus a new
 "a compartment can be a list of collections" shape so its GW
-compartment can be assembled from two different layers). Every
-registered source now has a working adapter.
+compartment can be assembled from two different layers), **DMH**
+(Paraguay, P — a clean no-auth JSON endpoint for its automatic
+weather-station network; its river-level network has no usable
+coordinates anywhere on the site and is deliberately left unmapped).
+Every registered source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each
