@@ -102,6 +102,7 @@ _SOURCE_REGION_MATCH: dict[str, dict] = {
     "wqp": {"iso_a3": ["USA"]},
     "ideam": {"iso_a3": ["COL"]},
     "opw": {"iso_a3": ["IRL"]},
+    "dga": {"iso_a3": ["CHL"]},
     "wise": {"continent": ["Europe"]},
     "sierem": {"continent": ["Africa", "Europe"]},
 }

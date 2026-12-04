@@ -44,6 +44,7 @@ def test_load_entries_reads_real_production_register():
         "waterinfo",
         "globe",
         "opw",
+        "dga",
     }
 
 

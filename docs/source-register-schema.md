@@ -114,7 +114,12 @@ classDiagram
 
 These five are the point of the whole register design: a second agency on
 the same standard is a new YAML file, never a new Python class -- `kiwis`
-now proves it in the register itself (**bom** + **waterinfo**).
+(**bom** + **waterinfo**) and `arcgis_feature_server` (**hidroweb** +
+**dga**) now prove it in the register itself. `dga` is the harder case: a
+second deployment that needed real config knobs added (`output_format`,
+elevation/catchment/date fields) rather than slotting in unchanged --
+still a register entry + a config-driven generalization, never a
+second adapter class.
 
 **`KiwisEntry`** (`protocol: kiwis`) — KISTERS KiWIS platform. Real users: **bom**, **waterinfo** (VMM Flanders).
 
@@ -134,7 +139,7 @@ now proves it in the register itself (**bom** + **waterinfo**).
 | `sort_by` | `str \| None` | Workaround knob, not a spec requirement — some GeoServer deployments NPE on `startIndex`+`bbox` without an explicit sort. |
 | `collections` | `dict[compartment, WfsCollectionConfig]` | Per-compartment `{type_name, id_field, name_field, start_field, end_field}`. |
 
-**`ArcGisEntry`** (`protocol: arcgis_feature_server`) — Esri Feature Server REST. Real user: **hidroweb**.
+**`ArcGisEntry`** (`protocol: arcgis_feature_server`) — Esri Feature Server / MapServer REST. Real users: **hidroweb**, **dga** (Chile) — `dga` is the one that needed `output_format`/elevation/catchment/date support added to this protocol (its deployment has no `/FeatureServer` and no `geojson` output, confirmed live).
 
 | `arcgis.` field | Type | Meaning |
 |---|---|---|
@@ -143,6 +148,10 @@ now proves it in the register itself (**bom** + **waterinfo**).
 | `out_fields` | `list[str]` | Requested fields. |
 | `where_by_compartment` | `dict[str, str]` | Per-compartment SQL `WHERE` clause. |
 | `variable_field` | `str \| None` | Optional native-variable field (e.g. HidroWeb's `TipoEstacao`) — not every service has an equivalent. |
+| `output_format` | `"geojson" \| "json"` (`"geojson"`) | `geojson` reads `properties`/`geometry.coordinates`; `json` (Esri's own shape, needed by DGA) reads `attributes`/`geometry.x`/`geometry.y`. |
+| `elevation_field` / `catchment_area_field` | `str \| None` | Optional — mapped straight through when present. |
+| `first_obs_field` / `last_obs_field` | `str \| None` | Optional period-of-record fields. |
+| `dates_are_epoch_ms` | `bool` (`false`) | Set when the above two are Esri JSON's native epoch-millisecond dates rather than ISO-8601; out-of-range values (DGA has a real year-9999 sentinel) are treated as null. |
 
 **`OgcFeaturesEntry`** (`protocol: ogc_features`) — OGC API-Features. Real user: **eccc**.
 
