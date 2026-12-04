@@ -1,0 +1,54 @@
+source_id: nbi
+name: Nile Basin Initiative (NBI)
+operator: "Nile Basin Initiative Secretariat (Nile-SEC)"
+source_class: agency
+protocol: nbi_hydromet_markers
+endpoint: https://nilebasin.org/hydromet/map
+license: >-
+  No explicit data-license statement found; nilebasin.org's footer
+  carries a generic "All rights reserved" site copyright notice, not a
+  data-specific one. Treated as open given the station map itself is
+  public with no auth, citation to NBI requested, same precedent as
+  DGA/INA/DMH/INSIVUMEH/DHM/RWB.
+redistribution_ok: true
+compartments: [Q, SW]
+coverage:
+  - [27.5, -4.0, 39.0, 20.0]  # the 9 member countries with stations on this network
+notes: >
+  Found while scouting Africa for more sources after RWB (Rwanda) --
+  NBI is an intergovernmental partnership of 10 Nile Basin countries
+  (Burundi, DR Congo, Egypt, Ethiopia, Kenya, Rwanda, South Sudan, The
+  Sudan, Tanzania, Uganda; Eritrea an observer). Its "Regional
+  Hydrological Monitoring System" page
+  (nilebasin.org/hydromet/map) server-renders the *entire* station set
+  directly into the page's own HTML as a literal `var markers = [...]`
+  JSON array -- confirmed live, no auth, no per-station request needed
+  at all, lighter than every other embedded-JSON source in this
+  register (DHM Nepal needs one request per station to resolve
+  coordinates; this page carries all of them already).
+
+  74 real stations confirmed live across 9 of the 10 member countries
+  (no Egypt stations on this particular network), no nulls, no
+  duplicate `regional_id`s. Each marker's own `url` field points to a
+  login-gated DataSight Cloud portal (dsweb.datasight.cloud) for the
+  actual time-series values -- not reachable without an account, so
+  `first_obs`/`last_obs` stay null here; only the catalogue itself
+  (name/coordinates/sensor type/station type/sub-basin/water body) is
+  public.
+
+  `station_type` is "River Stage" (Q), "Lake Level" (SW), or null for
+  13 Ethiopian stations (confirmed live -- still real river gauges by
+  name, just missing this one field) -- null treated as Q.
+
+  Also found and dug into this round but not built: NBI's separate
+  "NBI Groundwater Database" (groundwater.nilebasin.org) runs on
+  Lizmap (QGIS Server + Jelix + OpenLayers), confirmed live with a real
+  WFS 1.0.0/GeoJSON service -- but the only public FeatureType exposed
+  is `Aquifers` (polygons, not monitoring wells); the actual well-point
+  layer is presumably behind one of the project's gated repositories
+  (an `admin.php/auth/login` exists). NBI's river-flow-forecast DSS
+  (nbrffs.nilebasin.org) and Bangladesh-FFWC-style Angular apps found
+  elsewhere this round were not dug into further given this page
+  already yields a much larger, zero-extra-request real network.
+nbi:
+  page_url: https://nilebasin.org/hydromet/map
