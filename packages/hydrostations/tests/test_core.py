@@ -104,3 +104,35 @@ def test_get_stations_resolves_basin_to_bbox(monkeypatch):
     bbox, compartment = fake.calls[0]
     assert isinstance(bbox, BBox)
     assert compartment == "Q"
+
+
+def test_get_stations_accepts_bbox_tuple(monkeypatch):
+    fake = _FakeAdapter("a", ("Q",), record=_base_record("a"))
+    monkeypatch.setattr(core_module, "_default_registry", lambda: {"a": fake})
+
+    core_module.get_stations(bbox=(1.0, 2.0, 3.0, 4.0), compartment="Q", source="a")
+
+    assert len(fake.calls) == 1
+    bbox, compartment = fake.calls[0]
+    assert bbox == BBox(min_lon=1.0, min_lat=2.0, max_lon=3.0, max_lat=4.0)
+    assert compartment == "Q"
+
+
+def test_get_stations_accepts_bbox_instance(monkeypatch):
+    fake = _FakeAdapter("a", ("Q",), record=_base_record("a"))
+    monkeypatch.setattr(core_module, "_default_registry", lambda: {"a": fake})
+
+    passed = BBox(min_lon=1.0, min_lat=2.0, max_lon=3.0, max_lat=4.0)
+    core_module.get_stations(bbox=passed, source="a")
+
+    assert fake.calls[0][0] is passed
+
+
+def test_get_stations_rejects_malformed_bbox():
+    with pytest.raises(ValueError, match="bbox must be"):
+        core_module.get_stations(bbox=(1.0, 2.0, 3.0))
+
+
+def test_get_stations_rejects_basin_and_bbox_together():
+    with pytest.raises(ValueError, match="either basin= or bbox="):
+        core_module.get_stations(basin="niger", bbox=(1.0, 2.0, 3.0, 4.0))
