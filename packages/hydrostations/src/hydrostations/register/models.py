@@ -86,6 +86,14 @@ class WfsCollectionConfig(BaseModel):
     name_field: str = "name"
     start_field: str | None = None
     end_field: str | None = None
+    # Optional GeoServer CQL_FILTER attribute predicate -- for a single
+    # shared layer that covers multiple compartments via a type field
+    # (e.g. Argentina INA's estaciones_view, filtered by `tipo`) rather
+    # than one layer per compartment (GGMN's groundwater layer needs
+    # neither this nor variable_field).
+    cql_filter: str | None = None
+    # Optional native "type" field, surfaced as Station.variables.
+    variable_field: str | None = None
 
 
 class WfsConfig(BaseModel):

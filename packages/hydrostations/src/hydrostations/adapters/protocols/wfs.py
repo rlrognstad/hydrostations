@@ -8,9 +8,20 @@ id/name/start/end field names) all come from the register entry's `wfs`
 config block.
 
 `sort_by` is an optional workaround knob, not a spec requirement: some
-GeoServer deployments (verified on GGMN's) throw a server-side
-NullPointerException when `startIndex` is combined with a `bbox` filter
-but no explicit sort. A future WFS source without that bug just omits it.
+GeoServer deployments (verified on GGMN's and, for a different trigger,
+Argentina's INA) throw a server-side error when `startIndex` paging has
+no explicit sort to anchor on -- INA's is blunter, a plain
+`IOException("Cannot do natural order without a primary key...")` on any
+paged request at all, confirmed live. A future WFS source without that
+bug just omits it.
+
+`cql_filter`/`variable_field` on a collection exist for a second real
+shape this protocol didn't have yet: one shared layer covering several
+compartments via an attribute, rather than one layer per compartment.
+INA's `estaciones_view` is `tipo='H'` for Q, `tipo IN ('P','M')` for P,
+`tipo='E'` for SW -- `CQL_FILTER` is GeoServer-specific, not core WFS,
+but as standard as WFS itself gets in practice. GGMN's single
+groundwater layer needs neither.
 
 Timestamp normalization (tz-aware "...Z" input -> tz-naive output, to
 match the shared schema's naive datetime64[ns] columns) is handled via
@@ -64,6 +75,8 @@ class WfsAdapter(SourceAdapter):
             }
             if cfg.sort_by:
                 params["sortBy"] = cfg.sort_by
+            if collection.cql_filter:
+                params["CQL_FILTER"] = collection.cql_filter
             if bbox is not None:
                 params["bbox"] = (
                     f"{bbox.min_lon},{bbox.min_lat},{bbox.max_lon},{bbox.max_lat},EPSG:4326"
@@ -73,7 +86,13 @@ class WfsAdapter(SourceAdapter):
             response.raise_for_status()
             features = response.json().get("features", [])
             records.extend(
-                self._feature_to_record(f, compartment, collection) for f in features
+                self._feature_to_record(f, compartment, collection)
+                for f in features
+                # A minority of rows come back with a null geometry
+                # (confirmed live: INA's estaciones_view) -- a station
+                # with no location isn't usable data, same reasoning as
+                # KiWIS's empty-string lat/lon skip.
+                if f.get("geometry") is not None
             )
 
             if len(features) < cfg.page_size:
@@ -87,6 +106,7 @@ class WfsAdapter(SourceAdapter):
     ) -> dict:
         props = feature["properties"]
         lon, lat = feature["geometry"]["coordinates"]
+        variable = props.get(collection.variable_field) if collection.variable_field else None
         return {
             "source": self.source,
             "source_class": self.source_class,
@@ -95,7 +115,7 @@ class WfsAdapter(SourceAdapter):
             "lon": lon,
             "lat": lat,
             "compartment": compartment,
-            "variables": [],
+            "variables": [variable] if variable else [],
             "first_obs": parse_timestamp(props.get(collection.start_field)),
             "last_obs": parse_timestamp(props.get(collection.end_field)),
             "wsi": None,

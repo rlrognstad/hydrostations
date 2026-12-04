@@ -114,12 +114,13 @@ classDiagram
 
 These five are the point of the whole register design: a second agency on
 the same standard is a new YAML file, never a new Python class -- `kiwis`
-(**bom** + **waterinfo**) and `arcgis_feature_server` (**hidroweb** +
-**dga**) now prove it in the register itself. `dga` is the harder case: a
-second deployment that needed real config knobs added (`output_format`,
-elevation/catchment/date fields) rather than slotting in unchanged --
-still a register entry + a config-driven generalization, never a
-second adapter class.
+(**bom** + **waterinfo**), `arcgis_feature_server` (**hidroweb** +
+**dga**), and `wfs` (**ggmn** + **ina**) now prove it in the register
+itself. `dga` and `ina` are the harder cases: second deployments that
+needed real config knobs added (`output_format`/elevation/catchment/date
+fields for arcgis; `cql_filter`/`variable_field` for wfs) rather than
+slotting in unchanged -- still a register entry + a config-driven
+generalization, never a second adapter class.
 
 **`KiwisEntry`** (`protocol: kiwis`) — KISTERS KiWIS platform. Real users: **bom**, **waterinfo** (VMM Flanders).
 
@@ -130,14 +131,14 @@ second adapter class.
 | `return_fields` | `list[str]` | Requested fields — keep this to only what's actually read; unused fields have triggered real server-side 500s on BoM's backend. |
 | `parameter_type_by_compartment` | `dict[str, str]` | e.g. `{Q: "Water Course Discharge"}`. |
 
-**`WfsEntry`** (`protocol: wfs`) — OGC WFS 2.0. Real user: **ggmn**.
+**`WfsEntry`** (`protocol: wfs`) — OGC WFS 2.0. Real users: **ggmn**, **ina** (Argentina) — `ina` is the one that needed `cql_filter`/`variable_field` added to this protocol: one shared layer (`estaciones_view`) covers Q/P/SW via a native type attribute instead of one layer per compartment.
 
 | `wfs.` field | Type | Meaning |
 |---|---|---|
 | `version` | `str` (`"2.0.0"`) | WFS version. |
 | `page_size` | `int` (`1000`) | Page size for `startIndex`/`count` paging. |
-| `sort_by` | `str \| None` | Workaround knob, not a spec requirement — some GeoServer deployments NPE on `startIndex`+`bbox` without an explicit sort. |
-| `collections` | `dict[compartment, WfsCollectionConfig]` | Per-compartment `{type_name, id_field, name_field, start_field, end_field}`. |
+| `sort_by` | `str \| None` | Workaround knob, not a spec requirement — some GeoServer deployments error on `startIndex` paging without an explicit sort (NPE on GGMN; INA names the cause directly, "cannot do natural order without a primary key"). |
+| `collections` | `dict[compartment, WfsCollectionConfig]` | Per-compartment `{type_name, id_field, name_field, start_field, end_field, cql_filter, variable_field}`. The last two are optional — GeoServer's `CQL_FILTER` attribute predicate and a native "type" field surfaced as `Station.variables`, for a shared layer split by attribute rather than by its own layer. |
 
 **`ArcGisEntry`** (`protocol: arcgis_feature_server`) — Esri Feature Server / MapServer REST. Real users: **hidroweb**, **dga** (Chile) — `dga` is the one that needed `output_format`/elevation/catchment/date support added to this protocol (its deployment has no `/FeatureServer` and no `geojson` output, confirmed live).
 
