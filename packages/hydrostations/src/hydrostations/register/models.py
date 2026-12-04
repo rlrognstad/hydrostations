@@ -114,6 +114,29 @@ class ArcGisConfig(BaseModel):
     # has an equivalent single field, so this stays config-driven rather
     # than assumed.
     variable_field: str | None = None
+    # "geojson" works for every deployment confirmed so far except Chile's
+    # DGA MapServer, whose supportedQueryFormats is JSON/AMF only -- no
+    # geojson. "json" reads Esri's own JSON shape instead
+    # (`attributes`/`geometry.x`/`geometry.y` rather than
+    # `properties`/`geometry.coordinates`).
+    output_format: Literal["geojson", "json"] = "geojson"
+    # "offset" is resultOffset/resultRecordCount GET paging, the Esri norm
+    # (HidroWeb). "object_ids" is for servers that silently ignore
+    # resultOffset -- confirmed live on DGA: every page came back
+    # byte-identical regardless of offset, which would infinite-loop
+    # "offset" paging. object_ids instead fetches every matching OBJECTID
+    # via returnIdsOnly (not subject to maxRecordCount, confirmed live),
+    # then POSTs the query in page_size batches by objectIds -- GET hits a
+    # URL-length 404 past a few hundred ids, POST doesn't.
+    paging: Literal["offset", "object_ids"] = "offset"
+    elevation_field: str | None = None
+    catchment_area_field: str | None = None
+    first_obs_field: str | None = None
+    last_obs_field: str | None = None
+    # Esri JSON's own date convention (confirmed on Chile's DGA deployment)
+    # is epoch milliseconds, not ISO-8601 -- set when first/last_obs_field
+    # need that conversion instead of schema.parse_timestamp's ISO parsing.
+    dates_are_epoch_ms: bool = False
 
 
 class ArcGisEntry(SourceEntryBase):

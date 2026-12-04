@@ -1,0 +1,75 @@
+source_id: dga
+name: Red Hidrométrica Nacional (DGA)
+operator: "Direccion General de Aguas (DGA), Ministerio de Obras Publicas, Chile"
+source_class: agency
+protocol: arcgis_feature_server
+endpoint: >-
+  https://rest-sit.mop.gob.cl/arcgis/rest/services/DGA/Red_Hidrometrica/MapServer/0/query
+license: >-
+  No explicit license statement found on the serving portal (MOP's
+  geoportal / Datos Abiertos Lineas de Base Publicas republishes the same
+  layer as open government data in SHP/GeoJSON); treated as open,
+  citation to DGA requested pending a clearer statement.
+redistribution_ok: true
+compartments: [Q, P, WQ, SNOW, SW]
+coverage:
+  - [-76.0, -56.0, -66.0, -17.5]  # continental Chile
+notes: >
+  Confirmed live: a real ArcGIS REST query endpoint
+  (rest-sit.mop.gob.cl), no auth. First second-user finding for the
+  `arcgis_feature_server` protocol since HidroWeb, and a real one -- this
+  deployment's `supportedQueryFormats` is JSON/AMF only (no geojson), and
+  `/FeatureServer` 500s ("Server object extension 'featureserver' not
+  found"); only `/MapServer/0/query` with `f=json` (Esri JSON) works.
+  `arcgis.output_format: json` added to the protocol for this.
+
+  More seriously: `resultOffset` is silently ignored -- confirmed live,
+  every page came back byte-identical regardless of offset, which would
+  have infinite-looped the protocol's original "offset" paging against a
+  real endpoint (caught before shipping, not a theoretical concern).
+  `arcgis.paging: object_ids` works around it -- `returnIdsOnly=true`
+  gets every matching OBJECTID in one response (confirmed live, not
+  subject to `maxRecordCount` the way a normal query is), then the
+  actual records are POSTed back in `page_size` batches by `objectIds`
+  (a GET with 1,000 ids in the URL 404s; POST doesn't).
+
+  5,084 stations total (confirmed live via returnCountOnly), split by the
+  native `TIPO_ESTACION` field: Fluviometricas 786 -> Q, Meteorologicas
+  1042 -> P, Calidad de Aguas 2053 -> WQ, Nivometricas 44 -> SNOW, Lagos y
+  Embalses 157 -> SW. Control de Nivel (860), Glaciologicas (62), and
+  Sedimentometricas (80) are deliberately left unmapped -- none has an
+  unambiguous compartment fit; config-only to add later. No groundwater
+  wells in this layer (Pozos/Subterranea both 0).
+
+  `LATITUD`/`LONGITUD` fields exist but geometry.x/y (read by
+  output_format: json) are the same WGS84 values and avoid a second
+  field-name config just for coordinates. `ALTITUD` is metres,
+  `AREA_DRENAJE_KM2` is real catchment area -- both populated for every
+  station sampled (0 nulls in a 1,000-row page). `FECHA_INSTALACION`/
+  `FECHA_SUSPENSION` are Esri JSON's native epoch-millisecond dates
+  (`arcgis.dates_are_epoch_ms: true`); `FECHA_SUSPENSION` is null for
+  every currently-active ("Vigentes") station, confirmed live, giving a
+  real first_obs/last_obs split by status. One real record carries a
+  year-9999 epoch-ms sentinel, out of pandas' datetime64[ns] bounds --
+  handled as null, confirmed live, same philosophy as GHCN's -999.9.
+arcgis:
+  page_size: 1000
+  output_format: json
+  paging: object_ids
+  dates_are_epoch_ms: true
+  id_field: COD_BNA
+  name_field: NOM_ESTACION
+  out_fields:
+    [COD_BNA, NOM_ESTACION, TIPO_ESTACION, ALTITUD, AREA_DRENAJE_KM2,
+     FECHA_INSTALACION, FECHA_SUSPENSION]
+  variable_field: TIPO_ESTACION
+  elevation_field: ALTITUD
+  catchment_area_field: AREA_DRENAJE_KM2
+  first_obs_field: FECHA_INSTALACION
+  last_obs_field: FECHA_SUSPENSION
+  where_by_compartment:
+    Q: "TIPO_ESTACION='Fluviométricas'"
+    P: "TIPO_ESTACION='Meteorológicas'"
+    WQ: "TIPO_ESTACION='Calidad de Aguas'"
+    SNOW: "TIPO_ESTACION='Nivométricas'"
+    SW: "TIPO_ESTACION='Lagos y Embalses'"

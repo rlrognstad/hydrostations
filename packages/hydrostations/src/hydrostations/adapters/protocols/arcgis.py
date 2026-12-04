@@ -1,6 +1,6 @@
-"""Generic Esri ArcGIS Feature Server protocol adapter.
+"""Generic Esri ArcGIS Feature Server / MapServer protocol adapter.
 
-Esri ArcGIS Feature Server is a common de facto standard among government
+Esri ArcGIS's query API is a common de facto standard among government
 open-data portals worldwide (proven here by HidroWeb/SNIRH's real, no-auth
 deployment) -- a new agency on this protocol is a register entry, not a
 new Python class. Everything agency-specific (endpoint, field names,
@@ -8,18 +8,46 @@ where-clause per compartment, and the optional "native variable" field)
 comes from the register entry's `arcgis` config block.
 
 Bbox params (`geometryType=esriGeometryEnvelope`, `inSR=4326`,
-`spatialRel=esriSpatialRelIntersects`), `f=geojson`, and `resultOffset`
-pagination are fixed here as genuine Esri REST mechanics, not
-configurable -- they don't vary by deployment.
+`spatialRel=esriSpatialRelIntersects`) are fixed here as genuine Esri REST
+mechanics, not configurable -- they don't vary by deployment.
+
+`output_format` and `paging` are the two real exceptions, both forced by
+a second deployment (Chile's DGA `Red_Hidrometrica` MapServer):
+
+* HidroWeb speaks `geojson` (`properties`/`geometry.coordinates`); DGA's
+  `supportedQueryFormats` is JSON/AMF only -- no geojson, confirmed live,
+  and no `/FeatureServer` path either, just `/MapServer`.
+  `output_format: json` reads Esri's own shape instead
+  (`attributes`/`geometry.x`/`geometry.y`).
+* HidroWeb's `resultOffset`/`resultRecordCount` paging (`paging:
+  "offset"`, the Esri norm) works normally; DGA's server silently ignores
+  `resultOffset` -- confirmed live, every page came back byte-identical
+  regardless of offset, which would infinite-loop "offset" paging against
+  a real endpoint. `paging: "object_ids"` instead fetches every matching
+  `OBJECTID` via `returnIdsOnly` (confirmed live: not subject to
+  `maxRecordCount`, the whole id list comes back in one response even
+  past 1000), then POSTs the query in `page_size` batches by
+  `objectIds` -- GET 404s on a URL that long, POST doesn't.
+
+Esri JSON's date convention is epoch milliseconds, not ISO-8601
+(`dates_are_epoch_ms`), which is why `elevation_field`/
+`catchment_area_field`/`first_obs_field`/`last_obs_field` exist here too
+-- DGA's layer carries real elevation, catchment area, and install/
+suspension dates that HidroWeb's doesn't, so the previous hardcoded
+`first_obs: None, last_obs: None` stopped being universally true.
 """
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import geopandas as gpd
 import httpx
+import pandas as pd
+from pandas.errors import OutOfBoundsDatetime
 
 from hydrostations.adapters.base import BBox, SourceAdapter
-from hydrostations.schema import stations_frame_from_records
+from hydrostations.schema import parse_timestamp, stations_frame_from_records
 
 
 class ArcGisFeatureServerAdapter(SourceAdapter):
@@ -41,38 +69,79 @@ class ArcGisFeatureServerAdapter(SourceAdapter):
 
     def _fetch_compartment(self, *, bbox: BBox | None, compartment: str) -> list[dict]:
         cfg = self.entry.arcgis
-        params = {
-            "where": cfg.where_by_compartment[compartment],
-            "outFields": ",".join(cfg.out_fields),
-            "f": "geojson",
-            "resultRecordCount": str(cfg.page_size),
-        }
+        base_params = {"where": cfg.where_by_compartment[compartment]}
         if bbox is not None:
-            params["geometry"] = f"{bbox.min_lon},{bbox.min_lat},{bbox.max_lon},{bbox.max_lat}"
-            params["geometryType"] = "esriGeometryEnvelope"
-            params["inSR"] = "4326"
-            params["spatialRel"] = "esriSpatialRelIntersects"
+            base_params["geometry"] = (
+                f"{bbox.min_lon},{bbox.min_lat},{bbox.max_lon},{bbox.max_lat}"
+            )
+            base_params["geometryType"] = "esriGeometryEnvelope"
+            base_params["inSR"] = "4326"
+            base_params["spatialRel"] = "esriSpatialRelIntersects"
 
-        records = []
+        if cfg.paging == "object_ids":
+            features = self._fetch_by_object_ids(base_params)
+        else:
+            features = self._fetch_by_offset(base_params)
+        return [self._feature_to_record(f, compartment) for f in features]
+
+    def _fetch_by_offset(self, base_params: dict) -> list[dict]:
+        cfg = self.entry.arcgis
+        params = {
+            **base_params,
+            "outFields": ",".join(cfg.out_fields),
+            "f": cfg.output_format,
+        }
+        features = []
         offset = 0
         while True:
-            response = httpx.get(
-                self.entry.endpoint, params={**params, "resultOffset": str(offset)}, timeout=30.0
-            )
+            page_params = {
+                **params,
+                "resultRecordCount": str(cfg.page_size),
+                "resultOffset": str(offset),
+            }
+            response = httpx.get(self.entry.endpoint, params=page_params, timeout=30.0)
             response.raise_for_status()
-            features = response.json().get("features", [])
-            records.extend(self._feature_to_record(f, compartment) for f in features)
-
-            if len(features) < cfg.page_size:
+            page = response.json().get("features", [])
+            features.extend(page)
+            if len(page) < cfg.page_size:
                 break
             offset += cfg.page_size
+        return features
 
-        return records
+    def _fetch_by_object_ids(self, base_params: dict) -> list[dict]:
+        cfg = self.entry.arcgis
+        id_response = httpx.get(
+            self.entry.endpoint,
+            params={**base_params, "returnIdsOnly": "true", "f": "json"},
+            timeout=30.0,
+        )
+        id_response.raise_for_status()
+        object_ids = id_response.json().get("objectIds") or []
+
+        features = []
+        for i in range(0, len(object_ids), cfg.page_size):
+            batch = object_ids[i : i + cfg.page_size]
+            response = httpx.post(
+                self.entry.endpoint,
+                data={
+                    "objectIds": ",".join(str(oid) for oid in batch),
+                    "outFields": ",".join(cfg.out_fields),
+                    "f": cfg.output_format,
+                },
+                timeout=30.0,
+            )
+            response.raise_for_status()
+            features.extend(response.json().get("features", []))
+        return features
 
     def _feature_to_record(self, feature: dict, compartment: str) -> dict:
         cfg = self.entry.arcgis
-        props = feature["properties"]
-        lon, lat = feature["geometry"]["coordinates"]
+        if cfg.output_format == "json":
+            props = feature["attributes"]
+            lon, lat = feature["geometry"]["x"], feature["geometry"]["y"]
+        else:
+            props = feature["properties"]
+            lon, lat = feature["geometry"]["coordinates"]
         variable = props.get(cfg.variable_field) if cfg.variable_field else None
         return {
             "source": self.source,
@@ -83,10 +152,37 @@ class ArcGisFeatureServerAdapter(SourceAdapter):
             "lat": lat,
             "compartment": compartment,
             "variables": [variable] if variable else [],
-            "first_obs": None,
-            "last_obs": None,
+            "elevation_m": self._to_float(props.get(cfg.elevation_field)),
+            "catchment_area_km2": self._to_float(props.get(cfg.catchment_area_field)),
+            "first_obs": self._parse_date(props.get(cfg.first_obs_field)),
+            "last_obs": self._parse_date(props.get(cfg.last_obs_field)),
             "wsi": None,
             "license": self.license,
             "redistribution_ok": self.redistribution_ok,
             "raw": props,
         }
+
+    @staticmethod
+    def _to_float(value: object) -> float | None:
+        try:
+            return float(value)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return None
+
+    def _parse_date(self, value: object) -> pd.Timestamp | None:
+        if value is None:
+            return None
+        if self.entry.arcgis.dates_are_epoch_ms:
+            try:
+                ts = pd.Timestamp(datetime.fromtimestamp(value / 1000, tz=UTC)).tz_localize(None)
+            except (ValueError, OverflowError, OutOfBoundsDatetime):
+                return None
+            # Confirmed live on DGA: at least one record carries a
+            # year-9999 sentinel. pd.Timestamp itself tolerates it (modern
+            # pandas isn't ns-only), but the shared frame builder's column
+            # is fixed datetime64[ns] -- out of *that* range is null, not
+            # an overflow.
+            if ts < pd.Timestamp.min or ts > pd.Timestamp.max:
+                return None
+            return ts
+        return parse_timestamp(value if isinstance(value, str) else None)

@@ -39,7 +39,10 @@ second `citizen` source and the first with citizen-class water quality),
 **waterlevel.ie / OPW** (Ireland, Q — first Irish source; a handful of
 real stations outside the network's republishable ref range get
 `redistribution_ok: False` per-record, the second source after AmeriFlux
-to vary that per row). Every registered source now has a working
+to vary that per row), **DGA** (Chile, Q + P + WQ + SNOW + SW — second
+`arcgis_feature_server` user, the one that needed Esri-JSON output
+support, elevation/catchment-area fields, and epoch-ms dates added to
+that protocol). Every registered source now has a working
 adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
@@ -110,8 +113,8 @@ Every adapter returns a GeoDataFrame with the same columns:
 | `geometry` | Point location (EPSG:4326) |
 | `compartment` | `Q` (streamflow) / `GW` (groundwater) / `P` (precipitation) / `SM` (soil moisture) / `ET` (evapotranspiration) / `SW` (surface water: lakes, reservoirs, coastal) / `SNOW` / `WQ` (water quality) |
 | `variables` | Native parameter code/type strings available at this station (not a canonical vocabulary yet) |
-| `elevation_m` | Populated by NRFA, SNOTEL/SCAN, GRDC (where not `-999`-sentinel missing), AmeriFlux, and the Water Quality Portal (from `VerticalMeasure`, feet converted to metres); null elsewhere |
-| `catchment_area_km2` | Populated by NRFA and GRDC (where not `-999`-sentinel missing); null elsewhere |
+| `elevation_m` | Populated by NRFA, SNOTEL/SCAN, GRDC (where not `-999`-sentinel missing), AmeriFlux, the Water Quality Portal (from `VerticalMeasure`, feet converted to metres), and DGA; null elsewhere |
+| `catchment_area_km2` | Populated by NRFA, GRDC (where not `-999`-sentinel missing), and DGA; null elsewhere |
 | `positional_uncertainty_m` / `reporting_interval` | Real fields, currently null for every adapter -- placeholders |
 | `first_obs` / `last_obs` | Period of record, where available |
 | `wsi` | WIGOS Station Identifier, where a crosswalk exists |

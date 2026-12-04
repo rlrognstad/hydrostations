@@ -1,3 +1,5 @@
+from urllib.parse import parse_qs
+
 import httpx
 import respx
 
@@ -110,3 +112,132 @@ def test_fetch_stations_unsupported_compartment_skips_request(
         compartment="GW"
     )
     assert frame.empty
+
+
+# Tested against the real DGA (Chile) register entry -- our second
+# arcgis_feature_server instance, and the one that needed output_format:
+# json, elevation/catchment/epoch-ms-date fields, and paging: object_ids
+# (DGA's server silently ignores resultOffset, confirmed live).
+
+_DGA_URL = "https://rest-sit.mop.gob.cl/arcgis/rest/services/DGA/Red_Hidrometrica/MapServer/0/query"
+
+
+def _esri_feature(
+    cod_bna="01000001", nombre="Rio Caquena En Guacollo", lon=-69.3, lat=-17.8,
+    altitud=3850, area=988, fecha_instalacion=31536000000, fecha_suspension=None,
+) -> dict:
+    return {
+        "attributes": {
+            "COD_BNA": cod_bna,
+            "NOM_ESTACION": nombre,
+            "TIPO_ESTACION": "Fluviométricas",
+            "ALTITUD": altitud,
+            "AREA_DRENAJE_KM2": area,
+            "FECHA_INSTALACION": fecha_instalacion,
+            "FECHA_SUSPENSION": fecha_suspension,
+        },
+        "geometry": {"x": lon, "y": lat},
+    }
+
+
+def _mock_dga_object_ids(mocked_api: respx.MockRouter, ids: list[int]):
+    return mocked_api.get(_DGA_URL, params={"returnIdsOnly": "true"}).mock(
+        return_value=httpx.Response(200, json={"objectIds": ids})
+    )
+
+
+def _mock_dga_batch(mocked_api: respx.MockRouter, *features: dict):
+    return mocked_api.post(_DGA_URL).mock(
+        return_value=httpx.Response(200, json={"features": list(features)})
+    )
+
+
+def test_fetch_stations_parses_esri_json_output_format(
+    mocked_api: respx.MockRouter, register_entries
+):
+    _mock_dga_object_ids(mocked_api, [1])
+    _mock_dga_batch(mocked_api, _esri_feature())
+
+    frame = ArcGisFeatureServerAdapter(register_entries["dga"]).fetch_stations(compartment="Q")
+
+    assert len(frame) == 1
+    row = frame.iloc[0]
+    assert row["source"] == "dga"
+    assert row["source_id"] == "01000001"
+    assert row["canonical_id"] == "dga:01000001"
+    assert row["name"] == "Rio Caquena En Guacollo"
+    assert row["variables"] == ["Fluviométricas"]
+    assert row["elevation_m"] == 3850.0
+    assert row["catchment_area_km2"] == 988.0
+    assert str(row["first_obs"].date()) == "1971-01-01"
+    assert str(row["last_obs"]) == "NaT"
+    assert frame.geometry.iloc[0].x == -69.3
+    assert frame.geometry.iloc[0].y == -17.8
+
+
+def test_fetch_stations_epoch_ms_last_obs_set_for_suspended_station(
+    mocked_api: respx.MockRouter, register_entries
+):
+    _mock_dga_object_ids(mocked_api, [1])
+    _mock_dga_batch(mocked_api, _esri_feature(fecha_suspension=333936000000))
+
+    frame = ArcGisFeatureServerAdapter(register_entries["dga"]).fetch_stations(compartment="Q")
+
+    assert str(frame.iloc[0]["last_obs"].date()) == "1980-08-01"
+
+
+def test_fetch_stations_tolerates_out_of_bounds_sentinel_date(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Confirmed live on DGA: at least one real record carries a year-9999
+    # epoch-ms "date", out of pandas' nanosecond datetime64 bounds.
+    _mock_dga_object_ids(mocked_api, [1])
+    _mock_dga_batch(mocked_api, _esri_feature(fecha_instalacion=253399622400000))
+
+    frame = ArcGisFeatureServerAdapter(register_entries["dga"]).fetch_stations(compartment="Q")
+    assert str(frame.iloc[0]["first_obs"]) == "NaT"
+
+
+def test_fetch_stations_where_clause_matches_dga_compartment(
+    mocked_api: respx.MockRouter, register_entries
+):
+    id_route = _mock_dga_object_ids(mocked_api, [])
+
+    ArcGisFeatureServerAdapter(register_entries["dga"]).fetch_stations(compartment="WQ")
+
+    assert "Calidad de Aguas" in dict(id_route.calls[0].request.url.params)["where"]
+
+
+def test_fetch_stations_batches_object_ids_by_page_size(
+    mocked_api: respx.MockRouter, register_entries
+):
+    entry = register_entries["dga"]
+    page_size = entry.arcgis.page_size
+    object_ids = list(range(page_size + 2))  # spans two batches
+    _mock_dga_object_ids(mocked_api, object_ids)
+    first_batch = [_esri_feature(cod_bna=str(i)) for i in range(page_size)]
+    second_batch = [
+        _esri_feature(cod_bna=str(page_size)),
+        _esri_feature(cod_bna=str(page_size + 1)),
+    ]
+    batch_route = mocked_api.post(_DGA_URL)
+    batch_route.side_effect = [
+        httpx.Response(200, json={"features": first_batch}),
+        httpx.Response(200, json={"features": second_batch}),
+    ]
+
+    frame = ArcGisFeatureServerAdapter(entry).fetch_stations(compartment="Q")
+
+    assert batch_route.call_count == 2
+    first_body = parse_qs(batch_route.calls[0].request.content.decode())
+    assert len(first_body["objectIds"][0].split(",")) == page_size
+    assert len(frame) == page_size + 2
+
+
+def test_fetch_stations_offset_paging_unaffected_for_hidroweb(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Regression guard: DGA's object_ids paging must not change HidroWeb's
+    # default "offset" behavior.
+    assert register_entries["hidroweb"].arcgis.paging == "offset"
+    assert register_entries["dga"].arcgis.paging == "object_ids"
