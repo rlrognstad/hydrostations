@@ -1,0 +1,61 @@
+source_id: rwb
+name: Rwanda Water Resources Board (RWB)
+operator: "Rwanda Water Resources Board (RWB)"
+source_class: agency
+protocol: rwb_waterportal
+endpoint: https://waterportal.rwb.rw
+license: >-
+  No explicit license statement found on either rwb.rw or the water
+  portal itself; treated as open government data, citation to RWB
+  requested, same precedent as DGA/INA/DMH/INSIVUMEH/DHM.
+redistribution_ok: true
+compartments: [Q, GW]
+coverage:
+  - [28.8, -2.9, 30.9, -1.0]  # Rwanda
+notes: >
+  Found while scouting Africa for sources after the two new Asian ones
+  -- the continent otherwise has zero live sources, only SIEREM's
+  static KML snapshot (West/Central Africa). RWB's main site
+  (rwb.rw) links to a separate Drupal "water portal"
+  (waterportal.rwb.rw), confirmed live, no auth.
+
+  No single catalogue/station-list endpoint exists. The portal's two
+  real-time dashboard pages -- `/data/real_time_data` (Q) and
+  `/data/realtime_ground_water` (GW) -- each server-render one radio
+  button per station, confirmed live: the button's `value` is the
+  station's AQUARIUS Time-Series identifier
+  (`{Parameter}.{Label}@{Identifier}@{UniqueId}`), scraped directly
+  from the page's own HTML (no JS execution needed, unlike NIHSA
+  Nigeria's Next.js flood-drought finder, which was found reachable
+  during this same round but abandoned: its station data loads via a
+  dynamically-split JS chunk not present in the server-rendered page,
+  the same architectural wall as Japan's river.go.jp).
+
+  The page's own jQuery calls a Drupal AJAX proxy,
+  `/getDataTimeSerieAjaxNg/{series_id}` (POST, no auth), confirmed live
+  to return real station metadata (`Latitude`/`Longitude`/
+  `LocationName`/`LocationType`/`Elevation`, plus a `STARTDATE`
+  extended attribute used as `first_obs`) and its most recent readings
+  in the same call -- one request per station resolves everything, no
+  second per-station detail fetch needed, lighter than Nepal's DHM.
+
+  39 Q + 25 GW stations confirmed live via a full sweep. One GW
+  station consistently 500s -- skipped. One other GW station carries
+  Latitude/Longitude 0, 0 -- nowhere near Rwanda, a null-island
+  placeholder rather than a real fix -- skipped the same as an
+  outright null coordinate, not geocoded. ~30 of the remaining
+  stations have no reading in the window this endpoint returns
+  (confirmed live, not a parsing bug -- some real stations are
+  currently offline, same precedent as DMH Paraguay's `tiene_datos:
+  "no"` rows); `last_obs` left null for these.
+
+  `LocationType` ("Hydrology Station"/"Surfacewater Station" on the Q
+  page, "Groundwater Station"/"Water Quality Site" on the GW page --
+  confirmed live to not map cleanly to compartment on its own) is kept
+  as `variables`; compartment itself comes from which page a station's
+  id was scraped from.
+rwb:
+  station_list_url_by_compartment:
+    Q: https://waterportal.rwb.rw/data/real_time_data
+    GW: https://waterportal.rwb.rw/data/realtime_ground_water
+  detail_url_template: https://waterportal.rwb.rw/getDataTimeSerieAjaxNg/{series_id}

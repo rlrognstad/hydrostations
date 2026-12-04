@@ -70,7 +70,11 @@ null-location station, the slowest source in the register alongside
 SIEREM/CoCoRaHS). **NEA** (Singapore's National Environment Agency, P
 — 91 real-time rainfall stations via data.gov.sg's open API gateway,
 real lat/lon attached to every station in one call, no detail-page
-join needed). Every registered source now has a working adapter.
+join needed). **RWB** (Rwanda Water Resources Board, Q + GW — first
+live African source, SIEREM's static KML snapshot being the only
+other African entry; two Drupal dashboard pages scraped for a per-
+station AQUARIUS Time-Series identifier, then one proxied AJAX call
+per station resolves both metadata and recent readings). Every registered source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each
