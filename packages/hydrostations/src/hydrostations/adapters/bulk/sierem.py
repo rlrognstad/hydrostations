@@ -15,8 +15,11 @@ Google-Earth layer is a genuinely machine-readable static tree of KML:
   D-M-YYYY ...`).
 
 `sierem.type_by_compartment` maps the filename type token to a compartment
-(`{Q: [HYDRO], P: [PLUVI, PLGRA]}` by default). Confirmed live: 125 HYDRO
-files, 151 PLUVI+PLGRA files.
+(`{Q: [HYDRO], P: [PLUVI, PLGRA, SYNOP, CLIMA, METEO]}` by default).
+Confirmed live: 125 HYDRO files, 151 PLUVI+PLGRA files, and SYNOP/CLIMA/
+METEO ("synoptique"/"climatologique"/"meteorologique" stations) also
+report rainfall on 99% of a random sample -- same convention as other
+sources where a meteorological network counts toward P.
 
 No server-side spatial filter -- the whole tree is fetched and filtered
 client-side via `BulkFileAdapter._filter_by_bbox()`, same archetype as

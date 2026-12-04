@@ -21,8 +21,8 @@ notes: >
   basin-outline polygons (`<BASIN>B.kml`, skipped) and the rest are
   per-drainage-basin, per-station-type station files
   (`kmz_files/<BASIN><TYPE>.kml`). Confirmed live: 125 HYDRO files, 123
-  PLUVI, 28 PLGRA, plus 96 SYNOP / 41 CLIMA / 35 METEO / 31 AGRO(B) / 3
-  CATCH not currently mapped.
+  PLUVI, 28 PLGRA, plus 96 SYNOP / 41 CLIMA / 35 METEO (folded into P,
+  see below) / 31 AGRO(B) / 3 CATCH not currently mapped.
 
   Each station file holds the actual <Placemark>s: <name>,
   <Point><coordinates>, and a CDATA HTML block with `<b>{id} - {NAME}</b>`,
@@ -42,10 +42,24 @@ notes: >
   parse is skipped rather than aborting the call.
 
   First implemented African source (previously a stub since the initial
-  scaffold). SYNOP/CLIMA/METEO stations also record rainfall and could be
-  folded into P via `sierem.type_by_compartment` with no code change.
+  scaffold).
+
+  SYNOP/CLIMA/METEO ("Station synoptique"/"climatologique"/
+  "meteorologique") are folded into P here -- confirmed live on a random
+  15-file, 113-station sample across all three types: 112 (99%) carry a
+  "Pluie journaliere"/"Pluie mensuelle" series alongside
+  temperature/humidity/insolation/ETP, same "meteorological station also
+  reports rainfall" convention as DGA's Meteorologicas and INA's `tipo
+  IN ('P','M')`. The one station in that sample with no rainfall series
+  gets a real location and a null first_obs/last_obs rather than being
+  excluded -- a documented, acceptable gap, not a bug (filtering by file
+  type, not by scanning every station's own series list, keeps this
+  config-only). `first_obs`/`last_obs` on a folded-in station is
+  computed the same way as every other SIEREM compartment already was
+  (earliest start / latest end across *every* series on the page, not
+  just the rainfall one) -- not a new imprecision this fold introduces.
 sierem:
   index_kml: SieremGoogleBassin.kml
   type_by_compartment:
     Q: [HYDRO]
-    P: [PLUVI, PLGRA]
+    P: [PLUVI, PLGRA, SYNOP, CLIMA, METEO]
