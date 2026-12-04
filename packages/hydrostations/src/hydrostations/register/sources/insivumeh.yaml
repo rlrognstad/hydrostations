@@ -1,0 +1,49 @@
+source_id: insivumeh
+name: Instituto Nacional de Sismología, Vulcanología, Meteorología e Hidrología (INSIVUMEH)
+operator: "INSIVUMEH, Guatemala"
+source_class: agency
+protocol: insivumeh_mixed
+endpoint: https://insivumeh.gob.gt
+license: >-
+  No explicit open-data license statement found; INSIVUMEH's own site
+  footer carries the generic "Todos los derechos reservados" copyright
+  notice, and Guatemala's open-data portal (datos.gob.gt) was behind a
+  Cloudflare challenge when checked. Treated as open given both live
+  maps are public with no auth and no key, citation to INSIVUMEH
+  requested, same precedent as DGA/INA/DMH.
+redistribution_ok: true
+compartments: [Q, P]
+coverage:
+  - [-92.5, 13.5, -88.0, 17.9]  # continental Guatemala
+notes: >
+  Found via INSIVUMEH's own site menu ("Hidrología" -> "Monitoreo
+  hidrológico"), confirmed live. Two genuinely different real networks
+  on two genuinely different wire formats, both no-auth:
+
+  Q is a public Google My Maps export ("Red de estaciones
+  hidrológicas"), KML, 68 real river-gauge stations (CODIGO/RÍO/CUENCA
+  fields in each Placemark's ExtendedData), mixed with ~47 basin-outline
+  polygons (skipped, same reasoning as SIEREM's <BASIN>B.kml). CODIGO/ID
+  come back as Google Sheets' own float-formatted strings ("30101.0"),
+  stripped of the trailing ".0". Folders group placemarks by watershed
+  slope (Vertiente del Golfo de México/Caribe/Pacífico), not by station
+  type -- all 68 are one real station type, "Estaciones Hidrológicas."
+
+  P is a static, server-rendered Folium map (automatic weather-station
+  network), 216 real stations run partly by INSIVUMEH and partly by
+  third parties (confirmed live via a "Fuente" field: Davis, ICC, and
+  others) -- same "network aggregates third-party stations" shape as
+  Paraguay's DMH. Every one reports rain (1h/24h) alongside temperature/
+  wind. Real gotcha, confirmed live: each marker's popup content isn't
+  plain HTML in the page -- it's a `data:text/html;...;base64,...`
+  iframe, and markers/popups share no id to join on; pairing is purely
+  positional (each marker immediately followed by its own popup in
+  document order). No persistent station code exists at all here --
+  `name` is the only identifier (215 of 216 unique; the one real
+  duplicate, "Concepción", is left as a visible duplicate canonical_id,
+  same precedent as LAWA's SiteID duplicates). `Hora última lectura` is
+  a bare time with no date -- not enough for a real last_obs, left null.
+insivumeh:
+  hydro_kml_url: >-
+    https://www.google.com/maps/d/kml?mid=1B9nmMYNAzBw6_aYMoLeCTgulG6FxzOI&forcekml=1
+  automatic_stations_url: https://www.insivumeh.gob.gt/img/estaciones_automaticas_met/

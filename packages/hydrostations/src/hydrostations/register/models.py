@@ -426,6 +426,22 @@ class DmhEntry(SourceEntryBase):
     protocol: Literal["dmh_emas"]
 
 
+class InsivumehConfig(BaseModel):
+    # A public Google My Maps KML export -- Q, 68 real hydrological
+    # stations, confirmed live, mixed with ~47 basin-outline polygons
+    # (skipped, same reasoning as SIEREM's <BASIN>B.kml).
+    hydro_kml_url: str
+    # A static server-rendered Folium page (automatic weather-station
+    # network) -- P, 216 stations, confirmed live, each popup's content
+    # embedded as a base64 data: URI iframe rather than plain HTML.
+    automatic_stations_url: str
+
+
+class InsivumehEntry(SourceEntryBase):
+    protocol: Literal["insivumeh_mixed"]
+    insivumeh: InsivumehConfig
+
+
 SourceEntry = Annotated[
     KiwisEntry
     | WfsEntry
@@ -447,7 +463,8 @@ SourceEntry = Annotated[
     | SocrataEntry
     | GlobeEntry
     | OpwEntry
-    | DmhEntry,
+    | DmhEntry
+    | InsivumehEntry,
     Field(discriminator="protocol"),
 ]
 SourceEntryAdapter: TypeAdapter[SourceEntry] = TypeAdapter(SourceEntry)
