@@ -112,7 +112,7 @@ def test_fetch_stations_applies_cql_filter_per_compartment(
 
     frame = WfsAdapter(register_entries["ina"]).fetch_stations(compartment="Q")
 
-    assert dict(route.calls[0].request.url.params)["CQL_FILTER"] == "tipo='H'"
+    assert dict(route.calls[0].request.url.params)["CQL_FILTER"] == "tipo='H' OR tipo='A'"
     row = frame.iloc[0]
     assert row["source"] == "ina"
     assert row["source_id"] == "1"
@@ -129,7 +129,7 @@ def test_fetch_stations_p_compartment_uses_in_filter(
 
     WfsAdapter(register_entries["ina"]).fetch_stations(compartment="P")
 
-    assert dict(route.calls[0].request.url.params)["CQL_FILTER"] == "tipo IN ('P','M')"
+    assert dict(route.calls[0].request.url.params)["CQL_FILTER"] == "tipo IN ('P','M','A')"
 
 
 def test_fetch_stations_skips_null_geometry(mocked_api: respx.MockRouter, register_entries):
@@ -150,6 +150,26 @@ def test_fetch_stations_skips_null_geometry(mocked_api: respx.MockRouter, regist
 
     frame = WfsAdapter(register_entries["ina"]).fetch_stations(compartment="Q")
     assert list(frame["source_id"]) == ["1"]
+
+
+def test_fetch_stations_tipo_a_counts_toward_both_q_and_p(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Confirmed live via GeoServer's own GetLegendGraphic for this layer:
+    # tipo='A' is named "Hidro+Meteorologica" -- a real dual-purpose
+    # station, not a third hidden compartment. One record per matching
+    # compartment, same canonical_id in each (same pattern ISMN uses).
+    mocked_api.get(_INA_URL).mock(
+        return_value=httpx.Response(200, json={"features": [_ina_feature(1, tipo="A")]})
+    )
+    adapter = WfsAdapter(register_entries["ina"])
+
+    q_frame = adapter.fetch_stations(compartment="Q")
+    p_frame = adapter.fetch_stations(compartment="P")
+
+    assert list(q_frame["compartment"]) == ["Q"]
+    assert list(p_frame["compartment"]) == ["P"]
+    assert q_frame.iloc[0]["canonical_id"] == p_frame.iloc[0]["canonical_id"] == "ina:1"
 
 
 # Tested against the real DINAGUA (Uruguay) register entry -- our third
