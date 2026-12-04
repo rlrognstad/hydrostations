@@ -39,10 +39,12 @@ second `citizen` source and the first with citizen-class water quality),
 **waterlevel.ie / OPW** (Ireland, Q — first Irish source; a handful of
 real stations outside the network's republishable ref range get
 `redistribution_ok: False` per-record, the second source after AmeriFlux
-to vary that per row), **DGA** (Chile, Q + P + WQ + SNOW + SW — second
+to vary that per row), **DGA** (Chile, Q + GW + P + WQ + SNOW + SW — second
 `arcgis_feature_server` user, the one that needed Esri-JSON output
 support, elevation/catchment-area fields, and epoch-ms dates added to
-that protocol), **INA** (Argentina, Q + P + SW — second `wfs` protocol
+that protocol; GW is its "Control de Nivel" station type, confirmed
+live via a well/noria-tagged `LUGAR` field after an earlier pass had
+wrongly assumed this layer had no groundwater), **INA** (Argentina, Q + P + SW — second `wfs` protocol
 user, one shared layer split by a native type field via new
 `cql_filter`/`variable_field` support), **LAWA** (New Zealand, Q + GW +
 P + WQ — third `arcgis_feature_server` user, federated across

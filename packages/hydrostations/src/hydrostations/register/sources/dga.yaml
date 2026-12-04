@@ -11,7 +11,7 @@ license: >-
   layer as open government data in SHP/GeoJSON); treated as open,
   citation to DGA requested pending a clearer statement.
 redistribution_ok: true
-compartments: [Q, P, WQ, SNOW, SW]
+compartments: [Q, GW, P, WQ, SNOW, SW]
 coverage:
   - [-76.0, -56.0, -66.0, -17.5]  # continental Chile
 notes: >
@@ -36,10 +36,40 @@ notes: >
   5,084 stations total (confirmed live via returnCountOnly), split by the
   native `TIPO_ESTACION` field: Fluviometricas 786 -> Q, Meteorologicas
   1042 -> P, Calidad de Aguas 2053 -> WQ, Nivometricas 44 -> SNOW, Lagos y
-  Embalses 157 -> SW. Control de Nivel (860), Glaciologicas (62), and
-  Sedimentometricas (80) are deliberately left unmapped -- none has an
-  unambiguous compartment fit; config-only to add later. No groundwater
-  wells in this layer (Pozos/Subterranea both 0).
+  Embalses 157 -> SW.
+
+  Control de Nivel (860) was originally left unmapped alongside
+  Glaciologicas/Sedimentometricas, under the assumption (now disproven)
+  that "No groundwater wells in this layer." Confirmed live via a field
+  not previously checked, `LUGAR` (a controlled-vocabulary "what kind of
+  site is this" field, distinct from the free-text `NOM_ESTACION`): 758
+  of 860 are `LUGAR='pozo'` (well) and 6 more `LUGAR='noria'` (shallow
+  well) -- 89% explicitly tagged as wells, also consistent with the
+  station names themselves (many are literally "Pozo ..."/"Salar ..."
+  salt-flat aquifer wells, or named for a private owner/estate, the
+  typical pattern for a water-rights compliance well network) and with
+  `AREA_DRENAJE_KM2` being populated for only 48 of 860 (a well has no
+  real catchment, unlike a river gauge). Mapped to GW; the remaining 11%
+  (`LUGAR` of "zona rural"/"zona urbana"/"canal" -- generic location
+  tags, not necessarily non-wells) is an accepted minor imprecision,
+  same precedent as other sources' small documented gaps.
+
+  Glaciologicas (62) stays unmapped -- confirmed live via the same
+  `LUGAR` field that it's genuinely heterogeneous, not just unfamiliar:
+  volcano-summit monitoring points (`Volcan Tacora`, 5047m, `LUGAR:
+  otro`), real glacier mass-balance/margin stations (`LUGAR: margen
+  glaciar`), glacier-fed river gauges (`LUGAR: cauce natural`), glacial
+  lakes (`LUGAR: lago o embalse`), and fjord shoreline stations (`LUGAR:
+  rivera fiordo`) all share this one `TIPO_ESTACION` -- no single
+  compartment fits the type as a whole the way GW now cleanly fits
+  Control de Nivel.
+
+  Sedimentometricas (80, confirmed live -- no accent on the "e", unlike
+  this note's own previous spelling) also stays unmapped: exclusively
+  real river/stream gauges by name, but measuring suspended-sediment
+  load, a parameter this register's compartments don't track (WQ here
+  means water chemistry, not sediment transport). Config-only to revisit
+  either if a clean fit is ever confirmed.
 
   `LATITUD`/`LONGITUD` fields exist but geometry.x/y (read by
   output_format: json) are the same WGS84 values and avoid a second
@@ -69,6 +99,7 @@ arcgis:
   last_obs_field: FECHA_SUSPENSION
   where_by_compartment:
     Q: "TIPO_ESTACION='Fluviométricas'"
+    GW: "TIPO_ESTACION='Control de Nivel'"
     P: "TIPO_ESTACION='Meteorológicas'"
     WQ: "TIPO_ESTACION='Calidad de Aguas'"
     SNOW: "TIPO_ESTACION='Nivométricas'"
