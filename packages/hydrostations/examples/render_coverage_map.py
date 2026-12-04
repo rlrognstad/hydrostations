@@ -16,8 +16,11 @@ far-flung territory a source never actually claims (confirmed live:
 Natural Earth's "France" polygon includes French Guiana, ~7,000km from
 Hub'Eau's real mainland-only coverage box) -- clipping to the declared
 box first means the rendered shape can only ever be as accurate or *more*
-precise than the box, never less, and never overstates it. Sources with
-no entry in `_SOURCE_REGION_MATCH` fall back to the plain rectangle.
+precise than the box, never less, and never overstates it. Every current
+regional source has a `_SOURCE_REGION_MATCH` entry (a sub-national one
+like `waterinfo`'s Flanders-only bbox still renders correctly: it's
+clipped down from the whole country); a future regional source with no
+good country/continent match falls back to the plain rectangle.
 
 This is meant to need almost no editing as adapters are added: any new
 adapter's `coverage`/`compartments` are picked up automatically from the
@@ -105,6 +108,8 @@ _SOURCE_REGION_MATCH: dict[str, dict] = {
     "dga": {"iso_a3": ["CHL"]},
     "wise": {"continent": ["Europe"]},
     "sierem": {"continent": ["Africa", "Europe"]},
+    "waterinfo": {"iso_a3": ["BEL"]},  # clipped to the Flanders-only bbox below
+    "ameriflux": {"continent": ["North America", "South America"]},
 }
 
 
