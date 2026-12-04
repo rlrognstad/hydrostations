@@ -22,6 +22,7 @@ from hydrostations.adapters.bespoke.wise import WiseAdapter
 from hydrostations.adapters.bespoke.wqp import WqpAdapter
 from hydrostations.adapters.bulk.ameriflux import AmerifluxAdapter
 from hydrostations.adapters.bulk.cocorahs import CocorahsAdapter
+from hydrostations.adapters.bulk.dhm_np import DhmNpAdapter
 from hydrostations.adapters.bulk.dmh import DmhAdapter
 from hydrostations.adapters.bulk.ghcnd import GhcndAdapter
 from hydrostations.adapters.bulk.grdc import GrdcAdapter
@@ -67,6 +68,7 @@ _ADAPTER_CLASSES: dict[str, type[SourceAdapter]] = {
     "globe_api": GlobeAdapter,
     "opw_waterlevel": OpwAdapter,
     "dmh_emas": DmhAdapter,
+    "dhm_np_hydrology": DhmNpAdapter,
     "insivumeh_mixed": InsivumehAdapter,
 }
 

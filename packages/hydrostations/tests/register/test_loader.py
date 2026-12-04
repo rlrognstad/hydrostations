@@ -50,6 +50,7 @@ def test_load_entries_reads_real_production_register():
         "dinagua",
         "dmh",
         "insivumeh",
+        "dhm_np",
     }
 
 
