@@ -208,6 +208,24 @@ def test_fetch_stations_where_clause_matches_dga_compartment(
     assert "Calidad de Aguas" in dict(id_route.calls[0].request.url.params)["where"]
 
 
+def test_fetch_stations_gw_maps_control_de_nivel(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Confirmed live via the LUGAR field: 89% of Control de Nivel stations
+    # are explicitly tagged pozo/noria (well) -- mapped to GW.
+    id_route = _mock_dga_object_ids(mocked_api, [1])
+    _mock_dga_batch(
+        mocked_api,
+        _esri_feature(cod_bna="05701001", nombre="Pozo Jica D", area=0),
+    )
+
+    frame = ArcGisFeatureServerAdapter(register_entries["dga"]).fetch_stations(compartment="GW")
+
+    assert "Control de Nivel" in dict(id_route.calls[0].request.url.params)["where"]
+    assert list(frame["compartment"]) == ["GW"]
+    assert frame.iloc[0]["name"] == "Pozo Jica D"
+
+
 def test_fetch_stations_batches_object_ids_by_page_size(
     mocked_api: respx.MockRouter, register_entries
 ):
