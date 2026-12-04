@@ -241,3 +241,92 @@ def test_fetch_stations_offset_paging_unaffected_for_hidroweb(
     # default "offset" behavior.
     assert register_entries["hidroweb"].arcgis.paging == "offset"
     assert register_entries["dga"].arcgis.paging == "object_ids"
+
+
+# Tested against the real LAWA (New Zealand) register entry -- our third
+# arcgis_feature_server instance, and the one that needed outSR=4326,
+# id/name stripping, and extra_endpoints (one shared schema federated
+# across independently-hosted council servers).
+
+_AKL_URL = (
+    "https://mapspublic.aucklandcouncil.govt.nz/arcgis3/rest/services/"
+    "NonCouncil/LAWA/MapServer/0/query"
+)
+_CAN_URL = "https://gis.ecan.govt.nz/arcgis/rest/services/emar/MapServer/1/query"
+
+
+def _lawa_feature(site_id: str, lon: float = 174.8, lat: float = -36.9) -> dict:
+    return {
+        "attributes": {"SiteID": site_id, "Region": "Auckland", "Agency": "Auckland Council"},
+        "geometry": {"x": lon, "y": lat},
+    }
+
+
+def test_fetch_stations_queries_every_endpoint_and_concatenates(
+    mocked_api: respx.MockRouter, register_entries
+):
+    akl_route = mocked_api.get(_AKL_URL).mock(
+        return_value=httpx.Response(200, json={"features": [_lawa_feature("Patumahoe")]})
+    )
+    can_route = mocked_api.get(_CAN_URL).mock(
+        return_value=httpx.Response(200, json={"features": [_lawa_feature("217810")]})
+    )
+
+    frame = ArcGisFeatureServerAdapter(register_entries["lawa"]).fetch_stations(compartment="Q")
+
+    assert akl_route.called and can_route.called
+    assert sorted(frame["source_id"]) == ["217810", "Patumahoe"]
+    assert all(frame["source"] == "lawa")
+
+
+def test_fetch_stations_requests_outsr_4326_on_every_endpoint(
+    mocked_api: respx.MockRouter, register_entries
+):
+    empty = httpx.Response(200, json={"features": []})
+    akl_route = mocked_api.get(_AKL_URL).mock(return_value=empty)
+    can_route = mocked_api.get(_CAN_URL).mock(return_value=empty)
+
+    ArcGisFeatureServerAdapter(register_entries["lawa"]).fetch_stations(compartment="GW")
+
+    assert dict(akl_route.calls[0].request.url.params)["outSR"] == "4326"
+    assert dict(can_route.calls[0].request.url.params)["outSR"] == "4326"
+
+
+def test_fetch_stations_strips_padded_id_and_name(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Confirmed live on Canterbury: SiteID comes back fixed-width,
+    # space-padded.
+    mocked_api.get(_AKL_URL).mock(return_value=httpx.Response(200, json={"features": []}))
+    mocked_api.get(_CAN_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "features": [
+                    {
+                        "attributes": {"SiteID": "217810              ", "Region": "Canterbury"},
+                        "geometry": {"x": 171.8, "y": -42.8},
+                    }
+                ]
+            },
+        )
+    )
+
+    frame = ArcGisFeatureServerAdapter(register_entries["lawa"]).fetch_stations(compartment="P")
+
+    row = frame.iloc[0]
+    assert row["source_id"] == "217810"
+    assert row["name"] == "217810"
+
+
+def test_fetch_stations_where_clause_matches_lawa_compartment(
+    mocked_api: respx.MockRouter, register_entries
+):
+    empty = httpx.Response(200, json={"features": []})
+    akl_route = mocked_api.get(_AKL_URL).mock(return_value=empty)
+    mocked_api.get(_CAN_URL).mock(return_value=empty)
+
+    ArcGisFeatureServerAdapter(register_entries["lawa"]).fetch_stations(compartment="WQ")
+
+    where = dict(akl_route.calls[0].request.url.params)["where"]
+    assert where == "SWQuality='Yes' OR RWQuality='Yes' OR LWQuality='Yes'"

@@ -46,6 +46,7 @@ def test_load_entries_reads_real_production_register():
         "opw",
         "dga",
         "ina",
+        "lawa",
     }
 
 
