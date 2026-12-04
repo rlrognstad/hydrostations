@@ -74,7 +74,12 @@ join needed). **RWB** (Rwanda Water Resources Board, Q + GW — first
 live African source, SIEREM's static KML snapshot being the only
 other African entry; two Drupal dashboard pages scraped for a per-
 station AQUARIUS Time-Series identifier, then one proxied AJAX call
-per station resolves both metadata and recent readings). Every registered source now has a working adapter.
+per station resolves both metadata and recent readings). **NBI** (Nile
+Basin Initiative, Q + SW — a 10-country intergovernmental partnership
+whose regional monitoring-network page server-renders the *entire*
+74-station set as one embedded JSON array, no per-station request at
+all; real-time values themselves sit behind a separate login-gated
+portal, so `first_obs`/`last_obs` are null here, catalogue only). Every registered source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each

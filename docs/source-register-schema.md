@@ -7,7 +7,7 @@ This documents the *input* schema — how a source is declared in
 
 One YAML file = one source. Every file is validated at load time against the
 pydantic models in `hydrostations.register.models`, discriminated by its
-`protocol` field into one of twenty-five entry types. `protocol` picks both the
+`protocol` field into one of twenty-six entry types. `protocol` picks both the
 adapter class that serves the source (`register/loader.py`'s
 `_ADAPTER_CLASSES`) and the shape of that entry's protocol-specific config
 block.
@@ -31,7 +31,7 @@ block.
 | `skip_out_of_coverage` | `bool` | no (`false`) | Opt-in: skip fetching entirely when the query bbox can't intersect `coverage`. Only NWIS sets this, to dodge its own bbox-size API limit — coverage boxes are coarse, so this isn't applied by default. |
 | `notes` | `str \| None` | no | Free text — real findings from live investigation belong here, not just aspirational docs. |
 
-## The twenty-five entry types
+## The twenty-six entry types
 
 Every entry type adds one `Literal["..."]` protocol tag and, except for
 `AmerifluxEntry`, `WqpEntry`, `DmhEntry`, and `NeaEntry`, one nested config block carrying whatever
@@ -74,6 +74,7 @@ classDiagram
     SourceEntryBase <|-- DhmNpEntry
     SourceEntryBase <|-- NeaEntry
     SourceEntryBase <|-- RwbEntry
+    SourceEntryBase <|-- NbiEntry
 
     KiwisEntry --> KiwisConfig : kiwis
     WfsEntry --> WfsConfig : wfs
@@ -95,6 +96,7 @@ classDiagram
     InsivumehEntry --> InsivumehConfig : insivumeh
     DhmNpEntry --> DhmNpConfig : dhm_np
     RwbEntry --> RwbConfig : rwb
+    NbiEntry --> NbiConfig : nbi
 
     class KiwisEntry { protocol: "kiwis" }
     class WfsEntry { protocol: "wfs" }
@@ -111,6 +113,7 @@ classDiagram
     class DhmNpEntry { protocol: "dhm_np_hydrology" }
     class NeaEntry { protocol: "nea_rainfall" }
     class RwbEntry { protocol: "rwb_waterportal" }
+    class NbiEntry { protocol: "nbi_hydromet_markers" }
     class SieremEntry { protocol: "bulk_kml" }
     class NrfaEntry { protocol: "nrfa_ws" }
     class SnotelEntry { protocol: "snotel_awdb" }
@@ -252,6 +255,8 @@ params), filter client-side via `BulkFileAdapter._filter_by_bbox()`.
 **`NeaEntry`** (`protocol: nea_rainfall`) — no config block, same reasoning as `AmerifluxEntry`/`DmhEntry`. Real user: **nea** (Singapore's National Environment Agency, via data.gov.sg's real-time API gateway). One flat JSON call (`v2/real-time/api/rainfall`) returns both the full station list (with real lat/lon already attached -- no detail-page join needed, unlike `dhm_np`) and a single latest-reading timestamp per station, no query params. Second source (after `dmh_emas`) where a national meteorological P network is registered through its own site's open API rather than the hydrological agency's.
 
 **`RwbEntry`** (`protocol: rwb_waterportal`) — Real user: **rwb** (Rwanda Water Resources Board, first live African source -- SIEREM's static KML snapshot is the only other African entry). `rwb.station_list_url_by_compartment` (`dict[compartment, str]`): two Drupal dashboard pages, one per compartment, each server-rendering one radio-button `value` per station holding its AQUARIUS Time-Series identifier -- no separate catalogue endpoint exists. `rwb.detail_url_template` (`str`, `{series_id}` placeholder): a Drupal AJAX proxy to AQUARIUS that returns both real station metadata (lat/lon/elevation/a period-of-record start date) and recent readings in the same call -- lighter than `dhm_np`'s two-request-per-station design.
+
+**`NbiEntry`** (`protocol: nbi_hydromet_markers`) — Real user: **nbi** (Nile Basin Initiative, a 10-country intergovernmental partnership). `nbi.page_url` (`str`): one Drupal page that server-renders the *entire* regional station set as a literal `var markers = [...]` JSON array baked into the page's own HTML -- no per-station request needed at all, the lightest embedded-JSON source in the register. Each marker's own `url` points to a login-gated DataSight Cloud portal for the actual time-series values, so `first_obs`/`last_obs` stay null; only the public catalogue (name/coordinates/sensor type/station type) is reachable without an account.
 
 ## Worked example
 

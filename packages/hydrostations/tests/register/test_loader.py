@@ -53,6 +53,7 @@ def test_load_entries_reads_real_production_register():
         "dhm_np",
         "nea",
         "rwb",
+        "nbi",
     }
 
 

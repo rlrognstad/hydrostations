@@ -486,6 +486,24 @@ class RwbEntry(SourceEntryBase):
     rwb: RwbConfig
 
 
+class NbiConfig(BaseModel):
+    # One Drupal page server-renders the *entire* regional station set
+    # as a literal `var markers = [...]` JSON array baked into the
+    # page's HTML -- confirmed live, no auth, no per-station request
+    # needed (lighter than every other embedded-JSON source in this
+    # register, including DHM Nepal's and INSIVUMEH's). Each marker's
+    # own `url` points to a login-gated DataSight Cloud portal for the
+    # actual time-series values, so first_obs/last_obs stay null here
+    # -- only the catalogue (name/coordinates/sensor+station type) is
+    # reachable without an account.
+    page_url: str
+
+
+class NbiEntry(SourceEntryBase):
+    protocol: Literal["nbi_hydromet_markers"]
+    nbi: NbiConfig
+
+
 SourceEntry = Annotated[
     KiwisEntry
     | WfsEntry
@@ -511,7 +529,8 @@ SourceEntry = Annotated[
     | InsivumehEntry
     | DhmNpEntry
     | NeaEntry
-    | RwbEntry,
+    | RwbEntry
+    | NbiEntry,
     Field(discriminator="protocol"),
 ]
 SourceEntryAdapter: TypeAdapter[SourceEntry] = TypeAdapter(SourceEntry)
