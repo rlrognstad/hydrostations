@@ -44,8 +44,11 @@ to vary that per row), **DGA** (Chile, Q + P + WQ + SNOW + SW — second
 support, elevation/catchment-area fields, and epoch-ms dates added to
 that protocol), **INA** (Argentina, Q + P + SW — second `wfs` protocol
 user, one shared layer split by a native type field via new
-`cql_filter`/`variable_field` support). Every registered source now has
-a working adapter.
+`cql_filter`/`variable_field` support), **LAWA** (New Zealand, Q + GW +
+P + WQ — third `arcgis_feature_server` user, federated across
+independently-hosted regional-council servers via new `extra_endpoints`
+support; only 2 of 16 councils wired up so far). Every registered
+source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each

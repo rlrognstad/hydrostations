@@ -115,12 +115,15 @@ classDiagram
 These five are the point of the whole register design: a second agency on
 the same standard is a new YAML file, never a new Python class -- `kiwis`
 (**bom** + **waterinfo**), `arcgis_feature_server` (**hidroweb** +
-**dga**), and `wfs` (**ggmn** + **ina**) now prove it in the register
-itself. `dga` and `ina` are the harder cases: second deployments that
-needed real config knobs added (`output_format`/elevation/catchment/date
-fields for arcgis; `cql_filter`/`variable_field` for wfs) rather than
-slotting in unchanged -- still a register entry + a config-driven
-generalization, never a second adapter class.
+**dga** + **lawa**), and `wfs` (**ggmn** + **ina**) now prove it in the
+register itself. `dga`, `ina`, and `lawa` are the harder cases:
+deployments that needed real config knobs added
+(`output_format`/elevation/catchment/date fields for `dga`;
+`cql_filter`/`variable_field` for `ina`; `outSR=4326`/id-stripping/
+`extra_endpoints` for `lawa`, which also proves the design scales to a
+source *federated* across independently hosted servers on the same
+schema) rather than slotting in unchanged -- still a register entry + a
+config-driven generalization, never a second adapter class.
 
 **`KiwisEntry`** (`protocol: kiwis`) — KISTERS KiWIS platform. Real users: **bom**, **waterinfo** (VMM Flanders).
 
@@ -140,14 +143,15 @@ generalization, never a second adapter class.
 | `sort_by` | `str \| None` | Workaround knob, not a spec requirement — some GeoServer deployments error on `startIndex` paging without an explicit sort (NPE on GGMN; INA names the cause directly, "cannot do natural order without a primary key"). |
 | `collections` | `dict[compartment, WfsCollectionConfig]` | Per-compartment `{type_name, id_field, name_field, start_field, end_field, cql_filter, variable_field}`. The last two are optional — GeoServer's `CQL_FILTER` attribute predicate and a native "type" field surfaced as `Station.variables`, for a shared layer split by attribute rather than by its own layer. |
 
-**`ArcGisEntry`** (`protocol: arcgis_feature_server`) — Esri Feature Server / MapServer REST. Real users: **hidroweb**, **dga** (Chile) — `dga` is the one that needed `output_format`/elevation/catchment/date support added to this protocol (its deployment has no `/FeatureServer` and no `geojson` output, confirmed live).
+**`ArcGisEntry`** (`protocol: arcgis_feature_server`) — Esri Feature Server / MapServer REST. Real users: **hidroweb**, **dga** (Chile), **lawa** (New Zealand). `dga` needed `output_format`/elevation/catchment/date support (its deployment has no `/FeatureServer` and no `geojson` output, confirmed live). `lawa` needed `outSR=4326` (one council's server natively returns a projected CRS, not WGS84), id/name stripping (fixed-width padded values on one council), and `extra_endpoints` (the same layer/schema federated across one independently-hosted ArcGIS Server per region).
 
 | `arcgis.` field | Type | Meaning |
 |---|---|---|
 | `page_size` | `int` (`1000`) | `resultOffset`/`resultRecordCount` paging. |
-| `id_field` / `name_field` | `str` | Response field names. |
+| `id_field` / `name_field` | `str` | Response field names — values are stripped of surrounding whitespace. |
 | `out_fields` | `list[str]` | Requested fields. |
 | `where_by_compartment` | `dict[str, str]` | Per-compartment SQL `WHERE` clause. |
+| `extra_endpoints` | `list[str]` (`[]`) | Additional full query URLs to fan the same query out across, for a source federated across independently-hosted-but-identically-shaped servers. `endpoint` stays the primary one. |
 | `variable_field` | `str \| None` | Optional native-variable field (e.g. HidroWeb's `TipoEstacao`) — not every service has an equivalent. |
 | `output_format` | `"geojson" \| "json"` (`"geojson"`) | `geojson` reads `properties`/`geometry.coordinates`; `json` (Esri's own shape, needed by DGA) reads `attributes`/`geometry.x`/`geometry.y`. |
 | `elevation_field` / `catchment_area_field` | `str \| None` | Optional — mapped straight through when present. |

@@ -1,0 +1,81 @@
+source_id: lawa
+name: LAWA Monitoring Site Reference Data
+operator: >-
+  Land, Air, Water Aotearoa (LAWA) -- a joint programme of New Zealand's
+  16 regional/unitary councils, NIWA, Massey University, Cawthron
+  Institute, and the Ministry for the Environment
+source_class: agency
+protocol: arcgis_feature_server
+endpoint: >-
+  https://mapspublic.aucklandcouncil.govt.nz/arcgis3/rest/services/NonCouncil/LAWA/MapServer/0/query
+license: >-
+  No explicit license statement found on either serving council's REST
+  endpoint; LAWA's own site states data is freely available for public
+  use with attribution to LAWA and the contributing council. Treated as
+  open, citation requested, pending a clearer per-council statement.
+redistribution_ok: true
+compartments: [Q, GW, P, WQ]
+coverage:
+  - [166.3, -47.5, 178.6, -34.0]  # New Zealand (covers all councils, not just the two wired up)
+notes: >
+  First New Zealand source. LAWA is a *federation*: each of NZ's 16
+  regional/unitary councils hosts its own copy of the same
+  `MonitoringSiteReferenceData` layer (same name, same schema, confirmed
+  live on two councils) on its own ArcGIS Server, and the LAWA website
+  aggregates all 16. Only two are wired up here -- Auckland Council
+  (primary `endpoint`, 308 sites) and Environment Canterbury
+  (`arcgis.extra_endpoints`, 1,168 sites) -- found via Auckland's own
+  public GIS mirror and a second council's matching layer name/schema,
+  not a single national endpoint. Adding another council already on
+  this schema is one more URL in `extra_endpoints`, no code change; the
+  other 14 are a real, documented gap, not yet confirmed live
+  individually.
+
+  Three real deployment quirks, all now general fixes on
+  `arcgis_feature_server` rather than one-offs: (1) Canterbury's server
+  returns geometry in a projected CRS (NZTM, metres) under
+  `output_format: json`, not WGS84 -- `outSR=4326` is now always
+  requested by the adapter. (2) Canterbury's `SiteID` comes back
+  fixed-width space-padded (`"217810              "`), Auckland's
+  doesn't -- id/name values are now stripped. (3) compartment flags
+  (`Rainfall`/`SWQuantity`/`GWLevel`/`SWQuality`/`RWQuality`/`LWQuality`)
+  are inconsistently cased across councils (`'Yes'` on Auckland, `'YES'`
+  on Canterbury) -- both ArcGIS Servers confirmed live to compare these
+  SQL Server-backed string columns case-insensitively, so a single
+  `='Yes'` predicate matches both; not guaranteed on a future council.
+
+  Compartment mapping, confirmed live counts (Auckland + Canterbury):
+  `SWQuantity='Yes'` (49 + 61 = 110) -> Q, `GWLevel='Yes'` (46 + 111 =
+  157) -> GW, `Rainfall='Yes'` (86 + 80 = 166) -> P,
+  `SWQuality='Yes' OR RWQuality='Yes' OR LWQuality='Yes'` (48 + 367 =
+  415) -> WQ. `Macro`/`AirQuality` (biological/air monitoring, not a
+  compartment this register tracks) are not mapped. `Elevation` and the
+  per-flag `...Start` date fields exist but aren't wired to
+  elevation_m/first_obs/last_obs yet -- each compartment's own start
+  date would need its own first_obs_field, one layer of indirection this
+  register doesn't have; left null for now, real data worth a follow-up.
+
+  No field is a clean human-readable name on every council: Auckland's
+  `SiteID` really is a place name ("Patumahoe"), but Canterbury's is a
+  numeric code identical to its own id (confirmed live) -- `name_field:
+  SiteID` is still the best available choice, it just degenerates to
+  `name == source_id` on Canterbury rather than fabricating a nicer
+  label. Neither `SiteID` nor `LawaSiteID` is perfectly unique within a
+  single council (confirmed live: two distinct Auckland GW sites both
+  named/ID'd "Karaka", ~1% duplicate rate either way on both councils) --
+  a real data-quality wart in the source itself, not a bug here; left as
+  a rare, visible duplicate `canonical_id` rather than fabricating
+  uniqueness.
+arcgis:
+  page_size: 1000
+  output_format: json
+  extra_endpoints:
+    - https://gis.ecan.govt.nz/arcgis/rest/services/emar/MapServer/1/query
+  id_field: SiteID
+  name_field: SiteID
+  out_fields: [SiteID, CouncilSiteID, LawaSiteID, Region, Agency]
+  where_by_compartment:
+    Q: "SWQuantity='Yes'"
+    GW: "GWLevel='Yes'"
+    P: "Rainfall='Yes'"
+    WQ: "SWQuality='Yes' OR RWQuality='Yes' OR LWQuality='Yes'"

@@ -35,6 +35,29 @@ Esri JSON's date convention is epoch milliseconds, not ISO-8601
 -- DGA's layer carries real elevation, catchment area, and install/
 suspension dates that HidroWeb's doesn't, so the previous hardcoded
 `first_obs: None, last_obs: None` stopped being universally true.
+
+A third real deployment (New Zealand's LAWA `MonitoringSiteReferenceData`,
+mirrored per-region by each regional council on its own ArcGIS Server)
+forced two more fixes, both applied unconditionally since they're safe
+no-ops everywhere else:
+
+* `outSR=4326` is now always requested. Confirmed live: Environment
+  Canterbury's deployment natively returns geometry in a projected CRS
+  (NZTM, metres) under `output_format: json`, not WGS84 -- silently
+  wrong lon/lat otherwise. geojson output is already WGS84 per spec, so
+  this is a no-op for HidroWeb/DGA.
+* `id_field`/`name_field` values are stripped. Confirmed live:
+  Canterbury's `SiteID` comes back fixed-width space-padded
+  (`"217810              "`); Auckland's doesn't. Harmless to strip
+  everywhere.
+
+`extra_endpoints` is the other LAWA-forced addition: each region's data
+lives on that council's own ArcGIS Server (same layer name and schema,
+confirmed live on two councils, different host per council) rather than
+one server serving every region -- the same query (`where`/`outFields`/
+paging) is issued against the primary `endpoint` and then each URL in
+`extra_endpoints` in turn, concatenating results. HidroWeb/DGA leave it
+empty and are unaffected.
 """
 
 from __future__ import annotations
@@ -69,7 +92,7 @@ class ArcGisFeatureServerAdapter(SourceAdapter):
 
     def _fetch_compartment(self, *, bbox: BBox | None, compartment: str) -> list[dict]:
         cfg = self.entry.arcgis
-        base_params = {"where": cfg.where_by_compartment[compartment]}
+        base_params = {"where": cfg.where_by_compartment[compartment], "outSR": "4326"}
         if bbox is not None:
             base_params["geometry"] = (
                 f"{bbox.min_lon},{bbox.min_lat},{bbox.max_lon},{bbox.max_lat}"
@@ -78,13 +101,16 @@ class ArcGisFeatureServerAdapter(SourceAdapter):
             base_params["inSR"] = "4326"
             base_params["spatialRel"] = "esriSpatialRelIntersects"
 
-        if cfg.paging == "object_ids":
-            features = self._fetch_by_object_ids(base_params)
-        else:
-            features = self._fetch_by_offset(base_params)
-        return [self._feature_to_record(f, compartment) for f in features]
+        records = []
+        for url in (self.entry.endpoint, *cfg.extra_endpoints):
+            if cfg.paging == "object_ids":
+                features = self._fetch_by_object_ids(url, base_params)
+            else:
+                features = self._fetch_by_offset(url, base_params)
+            records.extend(self._feature_to_record(f, compartment) for f in features)
+        return records
 
-    def _fetch_by_offset(self, base_params: dict) -> list[dict]:
+    def _fetch_by_offset(self, url: str, base_params: dict) -> list[dict]:
         cfg = self.entry.arcgis
         params = {
             **base_params,
@@ -99,7 +125,7 @@ class ArcGisFeatureServerAdapter(SourceAdapter):
                 "resultRecordCount": str(cfg.page_size),
                 "resultOffset": str(offset),
             }
-            response = httpx.get(self.entry.endpoint, params=page_params, timeout=30.0)
+            response = httpx.get(url, params=page_params, timeout=30.0)
             response.raise_for_status()
             page = response.json().get("features", [])
             features.extend(page)
@@ -108,10 +134,10 @@ class ArcGisFeatureServerAdapter(SourceAdapter):
             offset += cfg.page_size
         return features
 
-    def _fetch_by_object_ids(self, base_params: dict) -> list[dict]:
+    def _fetch_by_object_ids(self, url: str, base_params: dict) -> list[dict]:
         cfg = self.entry.arcgis
         id_response = httpx.get(
-            self.entry.endpoint,
+            url,
             params={**base_params, "returnIdsOnly": "true", "f": "json"},
             timeout=30.0,
         )
@@ -122,7 +148,7 @@ class ArcGisFeatureServerAdapter(SourceAdapter):
         for i in range(0, len(object_ids), cfg.page_size):
             batch = object_ids[i : i + cfg.page_size]
             response = httpx.post(
-                self.entry.endpoint,
+                url,
                 data={
                     "objectIds": ",".join(str(oid) for oid in batch),
                     "outFields": ",".join(cfg.out_fields),
@@ -143,11 +169,12 @@ class ArcGisFeatureServerAdapter(SourceAdapter):
             props = feature["properties"]
             lon, lat = feature["geometry"]["coordinates"]
         variable = props.get(cfg.variable_field) if cfg.variable_field else None
+        name = props.get(cfg.name_field)
         return {
             "source": self.source,
             "source_class": self.source_class,
-            "source_id": str(props[cfg.id_field]),
-            "name": props.get(cfg.name_field),
+            "source_id": str(props[cfg.id_field]).strip(),
+            "name": name.strip() or None if isinstance(name, str) else name,
             "lon": lon,
             "lat": lat,
             "compartment": compartment,

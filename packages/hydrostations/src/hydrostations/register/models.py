@@ -145,6 +145,12 @@ class ArcGisConfig(BaseModel):
     # is epoch milliseconds, not ISO-8601 -- set when first/last_obs_field
     # need that conversion instead of schema.parse_timestamp's ISO parsing.
     dates_are_epoch_ms: bool = False
+    # Additional full query URLs to fan the same query out across, for
+    # sources federated across independently-hosted-but-identically-shaped
+    # servers -- confirmed on New Zealand's LAWA MonitoringSiteReferenceData,
+    # where each regional council runs its own ArcGIS Server with the same
+    # layer/schema. `endpoint` stays the primary (first) one.
+    extra_endpoints: list[str] = Field(default_factory=list)
 
 
 class ArcGisEntry(SourceEntryBase):
