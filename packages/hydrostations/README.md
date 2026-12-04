@@ -56,8 +56,12 @@ reprojection and `catchment_area_km2_field` support, plus a new
 compartment can be assembled from two different layers), **DMH**
 (Paraguay, P — a clean no-auth JSON endpoint for its automatic
 weather-station network; its river-level network has no usable
-coordinates anywhere on the site and is deliberately left unmapped).
-Every registered source now has a working adapter.
+coordinates anywhere on the site and is deliberately left unmapped),
+**INSIVUMEH** (Guatemala, Q + P — two genuinely different real networks
+on two genuinely different wire formats: a public Google My Maps KML
+export for 68 river-gauge stations, and a static Folium page whose 216
+automatic-station popups are embedded as base64 `data:` iframes rather
+than plain HTML). Every registered source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each
