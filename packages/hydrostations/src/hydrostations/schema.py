@@ -27,11 +27,26 @@ def parse_timestamp(value: str | None) -> pd.Timestamp:
     sources) and date-only strings (e.g. Hub'Eau's GW dates) -- `utc=True`
     treats a bare date as UTC midnight, then the tz is stripped to match
     the shared schema's naive datetime64[ns] columns.
+
+    A source's own "still active" sentinel can land outside pandas'
+    nanosecond datetime64 bounds (confirmed live: Uruguay's DINAGUA uses
+    "3000-07-14" on `Fin` for every currently-active well, same role as
+    SNOTEL's "2100-01-01" string sentinel, just a more extreme year).
+    `pd.to_datetime` itself tolerates it (modern pandas isn't ns-only), so
+    the overflow would otherwise only surface later and fatally, inside
+    `stations_frame_from_records`'s column-wide `.astype("datetime64[ns]")`
+    -- checked and nulled here instead, once, for every caller of this
+    shared helper (WFS, Hub'Eau, ...), not per-adapter.
     """
     if value is None:
         return pd.NaT
     parsed = pd.to_datetime(value, errors="coerce", utc=True)
-    return parsed.tz_localize(None) if parsed is not pd.NaT else parsed
+    if parsed is pd.NaT:
+        return parsed
+    parsed = parsed.tz_localize(None)
+    if parsed < pd.Timestamp.min or parsed > pd.Timestamp.max:
+        return pd.NaT
+    return parsed
 
 
 @dataclass(frozen=True)

@@ -115,15 +115,18 @@ classDiagram
 These five are the point of the whole register design: a second agency on
 the same standard is a new YAML file, never a new Python class -- `kiwis`
 (**bom** + **waterinfo**), `arcgis_feature_server` (**hidroweb** +
-**dga** + **lawa**), and `wfs` (**ggmn** + **ina**) now prove it in the
-register itself. `dga`, `ina`, and `lawa` are the harder cases:
-deployments that needed real config knobs added
+**dga** + **lawa**), and `wfs` (**ggmn** + **ina** + **dinagua**) now
+prove it in the register itself. `dga`, `ina`, `lawa`, and `dinagua` are
+the harder cases: deployments that needed real config knobs added
 (`output_format`/elevation/catchment/date fields for `dga`;
 `cql_filter`/`variable_field` for `ina`; `outSR=4326`/id-stripping/
 `extra_endpoints` for `lawa`, which also proves the design scales to a
 source *federated* across independently hosted servers on the same
-schema) rather than slotting in unchanged -- still a register entry + a
-config-driven generalization, never a second adapter class.
+schema; `srsName=EPSG:4326`/`catchment_area_km2_field`/a per-compartment
+*list* of collections for `dinagua`, whose GW compartment is assembled
+from two different layers) rather than slotting in unchanged -- still a
+register entry + a config-driven generalization, never a second adapter
+class.
 
 **`KiwisEntry`** (`protocol: kiwis`) — KISTERS KiWIS platform. Real users: **bom**, **waterinfo** (VMM Flanders).
 
@@ -134,14 +137,14 @@ config-driven generalization, never a second adapter class.
 | `return_fields` | `list[str]` | Requested fields — keep this to only what's actually read; unused fields have triggered real server-side 500s on BoM's backend. |
 | `parameter_type_by_compartment` | `dict[str, str]` | e.g. `{Q: "Water Course Discharge"}`. |
 
-**`WfsEntry`** (`protocol: wfs`) — OGC WFS 2.0. Real users: **ggmn**, **ina** (Argentina) — `ina` is the one that needed `cql_filter`/`variable_field` added to this protocol: one shared layer (`estaciones_view`) covers Q/P/SW via a native type attribute instead of one layer per compartment.
+**`WfsEntry`** (`protocol: wfs`) — OGC WFS 2.0. Real users: **ggmn**, **ina** (Argentina), **dinagua** (Uruguay) — `ina` is the one that needed `cql_filter`/`variable_field` added to this protocol: one shared layer (`estaciones_view`) covers Q/P/SW via a native type attribute instead of one layer per compartment. `dinagua` needed `srsName=EPSG:4326` (its GeoServer natively returns a projected CRS, not WGS84 — now requested unconditionally on every call, a no-op for GGMN/INA), `catchment_area_km2_field`, and a per-compartment *list* of collections (its GW compartment is assembled from two different layers: a handful of rows inside the same catalogue view used for Q, plus a much larger dedicated wells layer).
 
 | `wfs.` field | Type | Meaning |
 |---|---|---|
 | `version` | `str` (`"2.0.0"`) | WFS version. |
 | `page_size` | `int` (`1000`) | Page size for `startIndex`/`count` paging. |
-| `sort_by` | `str \| None` | Workaround knob, not a spec requirement — some GeoServer deployments error on `startIndex` paging without an explicit sort (NPE on GGMN; INA names the cause directly, "cannot do natural order without a primary key"). |
-| `collections` | `dict[compartment, WfsCollectionConfig]` | Per-compartment `{type_name, id_field, name_field, start_field, end_field, cql_filter, variable_field}`. The last two are optional — GeoServer's `CQL_FILTER` attribute predicate and a native "type" field surfaced as `Station.variables`, for a shared layer split by attribute rather than by its own layer. |
+| `sort_by` | `str \| None` | Workaround knob, not a spec requirement — some GeoServer deployments error on `startIndex` paging without an explicit sort (NPE on GGMN; INA and DINAGUA both name the cause directly, "cannot do natural order without a primary key"). |
+| `collections` | `dict[compartment, WfsCollectionConfig \| list[WfsCollectionConfig]]` | Per-compartment `{type_name, id_field, name_field, start_field, end_field, cql_filter, variable_field, catchment_area_km2_field}`. `cql_filter`/`variable_field` are optional — GeoServer's `CQL_FILTER` attribute predicate and a native "type" field surfaced as `Station.variables`, for a shared layer split by attribute rather than by its own layer. `catchment_area_km2_field` is optional, mapped straight through when present. A compartment can map to a *list* of collections instead of one, fetched and concatenated — DINAGUA's GW needs two different layers. |
 
 **`ArcGisEntry`** (`protocol: arcgis_feature_server`) — Esri Feature Server / MapServer REST. Real users: **hidroweb**, **dga** (Chile), **lawa** (New Zealand). `dga` needed `output_format`/elevation/catchment/date support (its deployment has no `/FeatureServer` and no `geojson` output, confirmed live). `lawa` needed `outSR=4326` (one council's server natively returns a projected CRS, not WGS84), id/name stripping (fixed-width padded values on one council), and `extra_endpoints` (the same layer/schema federated across one independently-hosted ArcGIS Server per region).
 

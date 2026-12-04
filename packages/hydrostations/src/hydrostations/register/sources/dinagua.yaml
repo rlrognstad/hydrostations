@@ -1,0 +1,85 @@
+source_id: dinagua
+name: Dirección Nacional de Aguas (DINAGUA)
+operator: "Ministerio de Ambiente, Uruguay"
+source_class: agency
+protocol: wfs
+endpoint: https://www.ambiente.gub.uy/dinagua-gs/dinagua/ows
+license: >-
+  Licencia de Datos Abiertos de Uruguay (DAG) -- confirmed live via
+  Uruguay's national open-data catalogue (catalogodatos.gub.uy), which
+  lists DINAGUA's own station datasets under this license with
+  `isopen: true`; same ministry (Ambiente) that serves this GeoServer.
+redistribution_ok: true
+compartments: [Q, GW]
+coverage:
+  - [-58.5, -35.0, -53.0, -30.0]  # continental Uruguay
+notes: >
+  Third `wfs` protocol user after GGMN/INA -- found via DINAGUA's public
+  GeoServer backing its own open-data map, confirmed live, no auth. Two
+  layers, both on the same shared `ows` endpoint (varying only
+  `typeNames`, same model as INA's single-layer split): `V_Catalogo_publica`
+  (101 rows, surface-water gauges split by the native `Tipo` field) and
+  `V_Pozos_publica` (3,403 wells, straightforwardly GW, no filter needed).
+
+  `V_Catalogo_publica`'s `Tipo` values, confirmed live: Hidrométrica (46,
+  incl. "+ T"/"+ T + P" combos) and Limnimétrica (44, incl. "+ T"/"+ T + P"
+  combos) -> Q (91 total, `Tipo LIKE 'Hidrométrica%' OR Tipo LIKE
+  'Limnimétrica%'`); Piezométrica (3) and "Piezomética (Proyecto Guaraní)"
+  (6, sic -- a real typo in the source data, not ours) -> GW (9 total,
+  `Tipo LIKE 'Piezom%'`). One remaining row, "Auxiliar" (1), has no clear
+  compartment and is deliberately left unmapped -- same precedent as
+  INA's `tipo='A'` and DGA's unmapped station types.
+
+  GW is therefore assembled from *two* layers -- the new `wfs.collections`
+  generalization to accept a list, not just a single collection, per
+  compartment (`V_Catalogo_publica`'s 9 Piezométrica rows plus
+  `V_Pozos_publica`'s 3,403 wells).
+
+  Real gotcha, confirmed live: `V_Pozos_publica` paging throws the same
+  GeoServer "Cannot do natural order without a primary key" error seen on
+  INA -- `wfs.sort_by: id` fixes it (and is harmless on the single-page
+  `V_Catalogo_publica` collections too).
+
+  Second real gotcha, confirmed live: DINAGUA's native CRS is a projected
+  one (metres, not WGS84) -- `srsName=EPSG:4326` is now requested
+  unconditionally by the `wfs` protocol (new, this source's trigger) and
+  reprojects correctly, matching the layers' own explicit `LAT`/`LONG`
+  attributes exactly.
+
+  Third real gotcha, confirmed live: `V_Pozos_publica.Fin` uses year 3000
+  (and, on a handful of rows, 5- and 6-digit years) as a "still active"
+  sentinel -- same role as SNOTEL's "2100-01-01" string, just further out.
+  `schema.parse_timestamp()` now nulls any value outside pandas' ns-bound
+  datetime64 range rather than crashing `stations_frame_from_records`'
+  column-wide cast -- a shared-helper fix, not a per-adapter one, since
+  Hub'Eau's date-only strings pass through the same function.
+
+  `V_Catalogo_publica` also carries a real catchment area (`Area (km2)`)
+  -- new `wfs.catchment_area_km2_field` added for it; `V_Pozos_publica`
+  has no equivalent (wells don't have a catchment).
+wfs:
+  version: "2.0.0"
+  page_size: 1000
+  sort_by: id
+  collections:
+    Q:
+      type_name: dinagua:V_Catalogo_publica
+      id_field: id
+      name_field: Nombre
+      start_field: Inicio
+      end_field: Fin
+      cql_filter: "Tipo LIKE 'Hidrométrica%' OR Tipo LIKE 'Limnimétrica%'"
+      catchment_area_km2_field: "Area (km2)"
+    GW:
+      - type_name: dinagua:V_Catalogo_publica
+        id_field: id
+        name_field: Nombre
+        start_field: Inicio
+        end_field: Fin
+        cql_filter: "Tipo LIKE 'Piezom%'"
+        catchment_area_km2_field: "Area (km2)"
+      - type_name: dinagua:V_Pozos_publica
+        id_field: id
+        name_field: nombre
+        start_field: Inicio
+        end_field: Fin

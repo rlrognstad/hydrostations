@@ -108,6 +108,7 @@ _SOURCE_REGION_MATCH: dict[str, dict] = {
     "dga": {"iso_a3": ["CHL"]},
     "ina": {"iso_a3": ["ARG"]},
     "lawa": {"iso_a3": ["NZL"]},
+    "dinagua": {"iso_a3": ["URY"]},
     "wise": {"continent": ["Europe"]},
     "sierem": {"continent": ["Africa", "Europe"]},
     "waterinfo": {"iso_a3": ["BEL"]},  # clipped to the Flanders-only bbox below

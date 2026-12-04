@@ -23,11 +23,30 @@ INA's `estaciones_view` is `tipo='H'` for Q, `tipo IN ('P','M')` for P,
 but as standard as WFS itself gets in practice. GGMN's single
 groundwater layer needs neither.
 
+`srsName=EPSG:4326` is now requested unconditionally on every GetFeature
+call, same reasoning as `arcgis_feature_server`'s `outSR=4326`: confirmed
+live, Uruguay's DINAGUA GeoServer natively returns geometry in a
+projected CRS (UTM, metres), not WGS84, under its default SRS. A no-op
+for deployments already in 4326 (GGMN, INA).
+
+`catchment_area_km2_field` exists for the same reason `arcgis`'s
+elevation/catchment fields do -- DINAGUA's station catalogue carries a
+real catchment area that GGMN's/INA's layers don't.
+
+A compartment's entry in `collections` can be a single collection or a
+list of them -- a third real shape, also DINAGUA's: its GW compartment
+has to be assembled from two genuinely different layers (a handful of
+"Piezométrica" rows living inside the same catalogue view used for Q,
+plus a much larger dedicated wells layer), not just one layer filtered
+one way like INA's or GGMN's single-layer compartments.
+
 Timestamp normalization (tz-aware "...Z" input -> tz-naive output, to
 match the shared schema's naive datetime64[ns] columns) is handled via
 `schema.parse_timestamp()` -- a genuinely cross-adapter concern (Hub'Eau
 needs the same normalization for a different reason: date-only strings),
-not WFS/GGMN-specific.
+not WFS/GGMN-specific. That shared helper is also where a source's own
+"still active" sentinel date (DINAGUA's wells use year 3000) gets nulled
+rather than left to overflow pandas' nanosecond bounds later.
 """
 
 from __future__ import annotations
@@ -60,7 +79,19 @@ class WfsAdapter(SourceAdapter):
 
     def _fetch_collection(self, *, bbox: BBox | None, compartment: str) -> list[dict]:
         cfg = self.entry.wfs
-        collection = cfg.collections[compartment]
+        entry = cfg.collections[compartment]
+        collections = entry if isinstance(entry, list) else [entry]
+        records = []
+        for collection in collections:
+            records.extend(
+                self._fetch_one(bbox=bbox, compartment=compartment, collection=collection)
+            )
+        return records
+
+    def _fetch_one(
+        self, *, bbox: BBox | None, compartment: str, collection: WfsCollectionConfig
+    ) -> list[dict]:
+        cfg = self.entry.wfs
         records = []
         start_index = 0
         while True:
@@ -70,6 +101,7 @@ class WfsAdapter(SourceAdapter):
                 "request": "GetFeature",
                 "typeNames": collection.type_name,
                 "outputFormat": "application/json",
+                "srsName": "EPSG:4326",
                 "count": str(cfg.page_size),
                 "startIndex": str(start_index),
             }
@@ -107,6 +139,12 @@ class WfsAdapter(SourceAdapter):
         props = feature["properties"]
         lon, lat = feature["geometry"]["coordinates"]
         variable = props.get(collection.variable_field) if collection.variable_field else None
+        catchment = None
+        if collection.catchment_area_km2_field:
+            try:
+                catchment = float(props.get(collection.catchment_area_km2_field))
+            except (TypeError, ValueError):
+                catchment = None
         return {
             "source": self.source,
             "source_class": self.source_class,
@@ -116,6 +154,7 @@ class WfsAdapter(SourceAdapter):
             "lat": lat,
             "compartment": compartment,
             "variables": [variable] if variable else [],
+            "catchment_area_km2": catchment,
             "first_obs": parse_timestamp(props.get(collection.start_field)),
             "last_obs": parse_timestamp(props.get(collection.end_field)),
             "wsi": None,

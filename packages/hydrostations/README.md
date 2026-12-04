@@ -47,8 +47,12 @@ user, one shared layer split by a native type field via new
 `cql_filter`/`variable_field` support), **LAWA** (New Zealand, Q + GW +
 P + WQ — third `arcgis_feature_server` user, federated across
 independently-hosted regional-council servers via new `extra_endpoints`
-support; only 2 of 16 councils wired up so far). Every registered
-source now has a working adapter.
+support; only 2 of 16 councils wired up so far), **DINAGUA** (Uruguay,
+Q + GW — third `wfs` protocol user, the one that needed `srsName`
+reprojection and `catchment_area_km2_field` support, plus a new
+"a compartment can be a list of collections" shape so its GW
+compartment can be assembled from two different layers). Every
+registered source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each

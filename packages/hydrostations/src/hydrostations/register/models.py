@@ -94,6 +94,9 @@ class WfsCollectionConfig(BaseModel):
     cql_filter: str | None = None
     # Optional native "type" field, surfaced as Station.variables.
     variable_field: str | None = None
+    # Optional catchment-area field, in km2 (e.g. Uruguay DINAGUA's
+    # "Area (km2)") -- not every layer has an equivalent.
+    catchment_area_km2_field: str | None = None
 
 
 class WfsConfig(BaseModel):
@@ -103,7 +106,13 @@ class WfsConfig(BaseModel):
     # (verified on GGMN's) throw a server-side NullPointerException when
     # startIndex is combined with a bbox filter but no explicit sort.
     sort_by: str | None = None
-    collections: dict[str, WfsCollectionConfig]
+    # A compartment is usually one layer (GGMN/INA's shapes: one layer per
+    # compartment, or one shared layer split by cql_filter), but Uruguay's
+    # DINAGUA needs its GW compartment assembled from two genuinely
+    # different layers (a handful of "Piezométrica" rows inside the same
+    # catalogue view used for Q, plus a much larger dedicated wells layer)
+    # -- a list of collections fetched and concatenated for the compartment.
+    collections: dict[str, WfsCollectionConfig | list[WfsCollectionConfig]]
 
 
 class WfsEntry(SourceEntryBase):
