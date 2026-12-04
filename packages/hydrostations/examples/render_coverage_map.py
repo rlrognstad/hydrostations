@@ -27,6 +27,13 @@ adapter's `coverage`/`compartments`, and its color (see
 `_assign_colors()`), are picked up automatically from the registry. You
 may want to add a `_SOURCE_REGION_MATCH` entry for a real-shape outline.
 
+Projected with Equal Earth (Savric, Jenny & Jenny, 2018), not Plate
+Carree -- an equal-area projection, so a source's true land area isn't
+visually distorted by latitude the way Mercator-family (and Plate
+Carree, mildly) projections do. All projection happens in Python
+(`project_point`); the page itself only ever draws already-projected
+points, same as every rings/graticule/label value already handed to it.
+
 Run:
     uv run --package hydrostations python examples/render_coverage_map.py
 """
@@ -35,6 +42,7 @@ from __future__ import annotations
 
 import colorsys
 import json
+import math
 from pathlib import Path
 
 import geopandas as gpd
@@ -233,25 +241,57 @@ def _is_implemented(adapter) -> bool:
     return True
 
 
+def _equal_earth_forward(lon: float, lat: float) -> tuple[float, float]:
+    """Equal Earth projection (Savric, Jenny & Jenny, 2018), forward only --
+    matches d3-geo-projection's `geoEqualEarth` / PROJ's `+proj=eqearth`.
+    Returns raw projection units (not pixels); see the module-level
+    `_EE_SCALE`/centering in `project_point` for the pixel mapping."""
+    lam = math.radians(lon)
+    phi = math.radians(lat)
+    theta = math.asin(_EE_M * math.sin(phi))
+    theta2 = theta * theta
+    theta6 = theta2**3
+    denom = _EE_M * (_EE_A1 + 3 * _EE_A2 * theta2 + theta6 * (7 * _EE_A3 + 9 * _EE_A4 * theta2))
+    x = lam * math.cos(theta) / denom
+    y = theta * (_EE_A1 + _EE_A2 * theta2 + theta6 * (_EE_A3 + _EE_A4 * theta2))
+    return x, y
+
+
+_EE_A1, _EE_A2, _EE_A3, _EE_A4 = 1.340264, -0.081106, 0.000893, 0.003796
+_EE_M = math.sqrt(3) / 2.0
+# The full sphere's raw projected extent: widest at the equator (lon=180),
+# tallest at the poles (lat=90) -- used to scale/center the whole world
+# into the SVG canvas below. Equal Earth's natural aspect ratio (~2.05:1)
+# is slightly wider than the canvas's 2:1, so scaling to fit width (not
+# height) is what avoids clipping; the small resulting vertical gap is
+# centered automatically by anchoring both axes on SVG_WIDTH/2, SVG_HEIGHT/2
+# rather than a separate offset.
+_EE_X_MAX, _ = _equal_earth_forward(180.0, 0.0)
+_, _EE_Y_MAX = _equal_earth_forward(0.0, 90.0)
+_EE_SCALE = (SVG_WIDTH / 2.0) / _EE_X_MAX
+
+
 def project_point(lon: float, lat: float) -> list[float]:
-    """Plate Carree: lon -180..180 -> x 0..SVG_WIDTH, lat 90..-90 -> y 0..SVG_HEIGHT."""
-    x = (lon + 180.0) / 360.0 * SVG_WIDTH
-    y = (90.0 - lat) / 180.0 * SVG_HEIGHT
+    """Equal Earth, scaled/centered to fill the SVG canvas -- see
+    `_equal_earth_forward` for the projection itself."""
+    x_raw, y_raw = _equal_earth_forward(lon, lat)
+    x = SVG_WIDTH / 2.0 + x_raw * _EE_SCALE
+    y = SVG_HEIGHT / 2.0 - y_raw * _EE_SCALE
     return [round(x, 1), round(y, 1)]
 
 
-def project_bbox(bbox: BBox) -> dict[str, float]:
-    x = (bbox.min_lon + 180.0) / 360.0 * SVG_WIDTH
-    y = (90.0 - bbox.max_lat) / 180.0 * SVG_HEIGHT
-    w = (bbox.max_lon - bbox.min_lon) / 360.0 * SVG_WIDTH
-    h = (bbox.max_lat - bbox.min_lat) / 180.0 * SVG_HEIGHT
-    return {"x": round(x, 1), "y": round(y, 1), "w": round(w, 1), "h": round(h, 1)}
-
-
-def geom_to_rings(geom, *, simplify_tolerance: float) -> list[list[list[float]]]:
+def geom_to_rings(geom, *, simplify_tolerance: float | None) -> list[list[list[float]]]:
+    """Project a shapely geometry's exterior ring(s). `simplify_tolerance`
+    is in input (lon/lat degree) units, applied before projection -- pass
+    `None` to skip simplification entirely (not just `0`, which GEOS still
+    treats as "drop exactly-collinear points": fatal for a geometry
+    deliberately densified via `.segmentize()` so a straight lon/lat edge
+    curves smoothly once projected, e.g. `real_coverage_shape`'s plain-
+    rectangle fallback)."""
     if geom is None or geom.is_empty:
         return []
-    geom = geom.simplify(simplify_tolerance, preserve_topology=True)
+    if simplify_tolerance is not None:
+        geom = geom.simplify(simplify_tolerance, preserve_topology=True)
     polys = list(geom.geoms) if geom.geom_type == "MultiPolygon" else [geom]
     rings = []
     for p in polys:
@@ -266,6 +306,13 @@ def fetch_countries() -> gpd.GeoDataFrame:
     response.raise_for_status()
     gdf = gpd.GeoDataFrame.from_features(response.json()["features"], crs="EPSG:4326")
     return gdf[["ADM0_A3", "CONTINENT", "geometry"]]
+
+
+def declared_boxes_union(coverage: tuple[BBox, ...]):
+    """The plain shapely union of a source's own declared bbox(es) -- the
+    shape used both as `real_coverage_shape`'s clip boundary and, when no
+    region match exists at all, as the rendered shape itself."""
+    return unary_union([shapely_box(b.min_lon, b.min_lat, b.max_lon, b.max_lat) for b in coverage])
 
 
 def real_coverage_shape(source_id: str, coverage: tuple[BBox, ...], countries: gpd.GeoDataFrame):
@@ -284,9 +331,24 @@ def real_coverage_shape(source_id: str, coverage: tuple[BBox, ...], countries: g
     if selected.empty:
         return None
 
-    declared = unary_union([shapely_box(b.min_lon, b.min_lat, b.max_lon, b.max_lat) for b in coverage])
-    clipped = unary_union(selected.geometry.to_list()).intersection(declared)
+    clipped = unary_union(selected.geometry.to_list()).intersection(declared_boxes_union(coverage))
     return clipped if not clipped.is_empty else None
+
+
+def build_graticule() -> dict[str, list[list[list[float]]]]:
+    """Every 30 degrees lon/lat, pre-projected so the client only ever
+    draws already-projected points -- same reasoning as every other shape
+    this module hands to the page. Parallels (constant latitude) are
+    provably straight lines under Equal Earth -- y depends only on
+    latitude, never longitude -- so two endpoints suffice; meridians
+    curve, so each is sampled every 5 degrees of latitude."""
+    meridians = [
+        [project_point(lon, lat) for lat in range(-90, 91, 5)] for lon in range(-180, 181, 30)
+    ]
+    parallels = [
+        [project_point(-180.0, lat), project_point(180.0, lat)] for lat in range(-90, 91, 30)
+    ]
+    return {"meridians": meridians, "parallels": parallels}
 
 
 def build_map_data() -> dict:
@@ -321,15 +383,34 @@ def build_map_data() -> dict:
 
         color = colors[adapter.source]
         shape = real_coverage_shape(adapter.source, adapter.coverage, countries)
+        skip_label_if_small = shape is None
         if shape is not None:
             rings = geom_to_rings(shape, simplify_tolerance=_COVERAGE_SIMPLIFY_TOLERANCE)
-            centroid = shape.centroid
-            label_at = project_point(centroid.x, centroid.y)
-            regional.append({**entry_base, "color": color, "rings": rings, "label_at": label_at})
         else:
-            regional.append(
-                {**entry_base, "color": color, "boxes": [project_bbox(b) for b in adapter.coverage]}
-            )
+            # No region match -- fall back to the plain declared bbox(es)
+            # as the shape itself. Densified first (`.segmentize()`) so a
+            # straight lon/lat edge still curves smoothly once projected
+            # (Equal Earth's meridians aren't straight lines); simplify is
+            # skipped entirely afterward, not just set to a 0 tolerance,
+            # since GEOS' simplify still collapses those added points back
+            # out even at tolerance 0 (they're exactly collinear pre-
+            # projection -- that's the point of segmentizing them).
+            shape = declared_boxes_union(adapter.coverage).segmentize(max_segment_length=3.0)
+            rings = geom_to_rings(shape, simplify_tolerance=None)
+
+        centroid = shape.centroid
+        label_at = project_point(centroid.x, centroid.y)
+        if skip_label_if_small:
+            # Same guard the old plain-rectangle fallback had: a raw
+            # declared bbox with no real-shape match can be too small on
+            # screen for its network-name label to read cleanly -- a real
+            # country/continent match is always worth labeling regardless
+            # of size, so this only applies here.
+            xs = [p[0] for ring in rings for p in ring]
+            ys = [p[1] for ring in rings for p in ring]
+            if not xs or (max(xs) - min(xs)) <= 40 or (max(ys) - min(ys)) <= 14:
+                label_at = None
+        regional.append({**entry_base, "color": color, "rings": rings, "label_at": label_at})
 
     return {
         "width": SVG_WIDTH,
@@ -337,6 +418,7 @@ def build_map_data() -> dict:
         "world": world,
         "regional": regional,
         "global_networks": global_networks,
+        "graticule": build_graticule(),
     }
 
 
@@ -585,6 +667,10 @@ HTML_TEMPLATE = """<title>hydrostations network coverage</title>
     return rings.map(ring => 'M' + ring.map(p => p.join(',')).join('L') + 'Z').join(' ');
   }}
 
+  function lineToPath(points) {{
+    return 'M' + points.map(p => p.join(',')).join('L');
+  }}
+
   function matchesFilter(net) {{
     if (!activeNetworks.has(net.network)) return false;
     return net.compartments.some(c => activeCompartments.has(c));
@@ -595,14 +681,15 @@ HTML_TEMPLATE = """<title>hydrostations network coverage</title>
     svg.appendChild(el('path', {{d: ringsToPath(country.rings), class: 'land-poly'}}));
   }}
 
-  // graticule every 30 degrees lon, 30 degrees lat
-  for (let lon = -180; lon <= 180; lon += 30) {{
-    const x = (lon + 180) / 360 * data.width;
-    svg.appendChild(el('line', {{x1: x, y1: 0, x2: x, y2: data.height, class: 'graticule'}}));
+  // graticule every 30 degrees lon, 30 degrees lat -- pre-projected in
+  // Python (meridians curve under Equal Earth, so a plain SVG line won't
+  // do; parallels are provably still straight, but drawn the same way
+  // for one consistent code path).
+  for (const meridian of data.graticule.meridians) {{
+    svg.appendChild(el('path', {{d: lineToPath(meridian), class: 'graticule', fill: 'none'}}));
   }}
-  for (let lat = -90; lat <= 90; lat += 30) {{
-    const y = (90 - lat) / 180 * data.height;
-    svg.appendChild(el('line', {{x1: 0, y1: y, x2: data.width, y2: y, class: 'graticule'}}));
+  for (const parallel of data.graticule.parallels) {{
+    svg.appendChild(el('path', {{d: lineToPath(parallel), class: 'graticule', fill: 'none'}}));
   }}
 
   const shapeEls = [];
@@ -622,29 +709,18 @@ HTML_TEMPLATE = """<title>hydrostations network coverage</title>
   }}
 
   for (const net of data.regional) {{
-    const shapes = net.rings
-      ? [{{ path: ringsToPath(net.rings) }}]
-      : net.boxes.map(box => ({{ box }}));
+    const shapeEl = el('path', {{
+      d: ringsToPath(net.rings), fill: net.color, stroke: net.color,
+      class: 'coverage-shape' + (net.implemented ? '' : ' stub'),
+    }});
+    shapeEl.addEventListener('mousemove', e => showTooltip(e, net.network,
+      net.compartments.join(', ') + (net.implemented ? '' : ' &middot; not yet implemented')));
+    shapeEl.addEventListener('mouseleave', hideTooltip);
+    svg.appendChild(shapeEl);
+    shapeEls.push({{ el: shapeEl, net }});
 
-    for (const shape of shapes) {{
-      const attrs = shape.path
-        ? {{ d: shape.path, fill: net.color, stroke: net.color, class: 'coverage-shape' + (net.implemented ? '' : ' stub') }}
-        : {{ x: shape.box.x, y: shape.box.y, width: shape.box.w, height: shape.box.h,
-             fill: net.color, stroke: net.color, class: 'coverage-shape' + (net.implemented ? '' : ' stub') }};
-      const shapeEl = el(shape.path ? 'path' : 'rect', attrs);
-      shapeEl.addEventListener('mousemove', e => showTooltip(e, net.network,
-        net.compartments.join(', ') + (net.implemented ? '' : ' &middot; not yet implemented')));
-      shapeEl.addEventListener('mouseleave', hideTooltip);
-      svg.appendChild(shapeEl);
-      shapeEls.push({{ el: shapeEl, net }});
-    }}
-
-    const labelAt = net.label_at || (net.boxes.length && net.boxes[0].w > 40 && net.boxes[0].h > 14
-      ? {{ x: net.boxes[0].x + net.boxes[0].w / 2, y: net.boxes[0].y + net.boxes[0].h / 2 }}
-      : null);
-    if (labelAt) {{
-      const x = labelAt.x !== undefined ? labelAt.x : labelAt[0];
-      const y = labelAt.y !== undefined ? labelAt.y : labelAt[1];
+    if (net.label_at) {{
+      const [x, y] = net.label_at;
       const label = el('text', {{
         x, y, 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: 'box-label',
       }});
