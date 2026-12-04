@@ -1,6 +1,12 @@
+import pandas as pd
 import pytest
 
-from hydrostations.schema import COLUMNS, empty_stations_frame, stations_frame_from_records
+from hydrostations.schema import (
+    COLUMNS,
+    empty_stations_frame,
+    parse_timestamp,
+    stations_frame_from_records,
+)
 
 
 def _record(**overrides):
@@ -74,3 +80,23 @@ def test_stations_frame_from_records_preserves_variables_and_raw():
 def test_stations_frame_from_records_rejects_unknown_compartment():
     with pytest.raises(ValueError, match="unknown compartment"):
         stations_frame_from_records([_record(compartment="bogus")])
+
+
+def test_parse_timestamp_handles_tz_aware_and_date_only():
+    assert str(parse_timestamp("2022-04-20T10:29:28Z").date()) == "2022-04-20"
+    assert str(parse_timestamp("2000-01-01").date()) == "2000-01-01"
+    assert parse_timestamp(None) is pd.NaT
+
+
+def test_parse_timestamp_nulls_out_of_bounds_sentinel():
+    # Confirmed live on Uruguay's DINAGUA: "3000-07-14" marks a still-active
+    # well's Fin date. pd.to_datetime tolerates it (modern pandas isn't
+    # ns-only); the real failure mode this guards against is a later
+    # fatal OutOfBoundsDatetime inside stations_frame_from_records'
+    # column-wide astype("datetime64[ns]").
+    assert parse_timestamp("3000-07-14T00:00:00Z") is pd.NaT
+
+    frame = stations_frame_from_records(
+        [_record(last_obs=parse_timestamp("3000-07-14T00:00:00Z"))]
+    )
+    assert str(frame["last_obs"].iloc[0]) == "NaT"

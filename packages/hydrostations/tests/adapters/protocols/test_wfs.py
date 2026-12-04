@@ -150,3 +150,89 @@ def test_fetch_stations_skips_null_geometry(mocked_api: respx.MockRouter, regist
 
     frame = WfsAdapter(register_entries["ina"]).fetch_stations(compartment="Q")
     assert list(frame["source_id"]) == ["1"]
+
+
+# Tested against the real DINAGUA (Uruguay) register entry -- our third
+# wfs instance, and the one that needed srsName/catchment_area_km2_field,
+# plus the new "a compartment can be a list of collections" shape (its
+# GW compartment is assembled from two different layers).
+
+_DINAGUA_URL = "https://www.ambiente.gub.uy/dinagua-gs/dinagua/ows"
+
+
+def _dinagua_catalogo_feature(
+    id_: int, tipo: str = "Hidrométrica", nombre: str = "Test Station",
+    lon: float = -56.0, lat: float = -33.0, area_km2: float | None = 123.4,
+) -> dict:
+    return {
+        "type": "Feature",
+        "properties": {
+            "id": id_,
+            "Nombre": nombre,
+            "Tipo": tipo,
+            "Inicio": "2000-01-01T00:00:00Z",
+            "Fin": None,
+            "Area (km2)": area_km2,
+        },
+        "geometry": {"type": "Point", "coordinates": [lon, lat]},
+    }
+
+
+def _dinagua_pozo_feature(
+    id_: int, nombre: str = "Test Well", lon: float = -56.0, lat: float = -33.0,
+    fin: str | None = "3000-07-14T00:00:00Z",
+) -> dict:
+    return {
+        "type": "Feature",
+        "properties": {
+            "id": id_,
+            "nombre": nombre,
+            "Inicio": "2010-01-01T00:00:00Z",
+            "Fin": fin,
+        },
+        "geometry": {"type": "Point", "coordinates": [lon, lat]},
+    }
+
+
+def test_fetch_stations_q_filters_catalogo_and_reads_catchment_area(
+    mocked_api: respx.MockRouter, register_entries
+):
+    route = mocked_api.get(_DINAGUA_URL).mock(
+        return_value=httpx.Response(200, json={"features": [_dinagua_catalogo_feature(1)]})
+    )
+
+    frame = WfsAdapter(register_entries["dinagua"]).fetch_stations(compartment="Q")
+
+    params = dict(route.calls[0].request.url.params)
+    assert params["CQL_FILTER"] == "Tipo LIKE 'Hidrométrica%' OR Tipo LIKE 'Limnimétrica%'"
+    assert params["srsName"] == "EPSG:4326"
+    row = frame.iloc[0]
+    assert row["source"] == "dinagua"
+    assert row["compartment"] == "Q"
+    assert row["catchment_area_km2"] == 123.4
+
+
+def test_fetch_stations_gw_merges_two_collections(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # GW draws from both layers at the one shared endpoint -- distinguished
+    # here only by CQL_FILTER (Piezométrica rows in Catalogo) vs no filter
+    # at all (every row in Pozos), same URL both times.
+    route = mocked_api.get(_DINAGUA_URL)
+    route.side_effect = [
+        httpx.Response(200, json={"features": [_dinagua_catalogo_feature(1, tipo="Piezométrica")]}),
+        httpx.Response(200, json={"features": [_dinagua_pozo_feature(2)]}),
+    ]
+
+    frame = WfsAdapter(register_entries["dinagua"]).fetch_stations(compartment="GW")
+
+    assert route.call_count == 2
+    first_params = dict(route.calls[0].request.url.params)
+    second_params = dict(route.calls[1].request.url.params)
+    assert first_params["CQL_FILTER"] == "Tipo LIKE 'Piezom%'"
+    assert "CQL_FILTER" not in second_params
+    assert sorted(frame["source_id"]) == ["1", "2"]
+    assert all(frame["compartment"] == "GW")
+    # The well's year-3000 "still active" sentinel must null out, not crash.
+    well_row = frame[frame["source_id"] == "2"].iloc[0]
+    assert str(well_row["last_obs"]) == "NaT"
