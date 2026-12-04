@@ -346,6 +346,21 @@ class GlobeEntry(SourceEntryBase):
     globe: GlobeConfig
 
 
+class OpwConfig(BaseModel):
+    # Per OPW's own API terms, only station refs in this inclusive range
+    # are cleared for republication -- a handful of real stations (internal
+    # or third-party gauges) fall outside it, so redistribution_ok is set
+    # per-record rather than copied uniformly from the register entry, same
+    # pattern as AmeriFlux's CC BY 4.0 / Legacy split.
+    redistribution_ref_max: int = 41000
+
+
+class OpwEntry(SourceEntryBase):
+    protocol: Literal["opw_waterlevel"]
+    # Every OpwConfig field is defaulted, so the block is optional in YAML.
+    opw: OpwConfig = Field(default_factory=OpwConfig)
+
+
 SourceEntry = Annotated[
     KiwisEntry
     | WfsEntry
@@ -365,7 +380,8 @@ SourceEntry = Annotated[
     | WqpEntry
     | PsmslEntry
     | SocrataEntry
-    | GlobeEntry,
+    | GlobeEntry
+    | OpwEntry,
     Field(discriminator="protocol"),
 ]
 SourceEntryAdapter: TypeAdapter[SourceEntry] = TypeAdapter(SourceEntry)
