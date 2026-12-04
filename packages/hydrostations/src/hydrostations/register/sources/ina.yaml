@@ -1,0 +1,68 @@
+source_id: ina
+name: Sistema de Información y Alerta Hidrológica (SIyAH / BDHI)
+operator: "Instituto Nacional del Agua (INA), Argentina"
+source_class: agency
+protocol: wfs
+endpoint: https://alerta.ina.gob.ar/geoserver/ows
+license: >-
+  No explicit license statement found on the serving portal (a JS
+  single-page app with no static text); Argentina's open-data policy
+  (datos.gob.ar) presumes open reuse of public-sector data by default,
+  but this specific service carries no explicit statement -- treated as
+  open, citation to INA requested pending a clearer statement.
+redistribution_ok: true
+compartments: [Q, P, SW]
+coverage:
+  - [-74.0, -55.1, -53.6, -21.8]  # continental Argentina
+notes: >
+  Second `wfs` protocol user after GGMN -- found via INA's own public
+  GeoServer backing their SIyAH hydrological alert map
+  (alerta.ina.gob.ar), confirmed live, no auth. One shared layer,
+  `public2:estaciones_view`, covers every network rather than one layer
+  per compartment -- new `wfs.cql_filter`/`variable_field` added to the
+  protocol for this, filtering on the native `tipo` field:
+  `tipo='H'` (hidrometrica, 416 stations) -> Q, `tipo IN ('P','M')`
+  (pluviometrica 276 + meteorologica 444, same "meteorological stations
+  also report rainfall" convention as DGA's Meteorologicas) -> P,
+  `tipo='E'` (presas/dams-reservoirs, 79) -> SW. `tipo='A'` (690,
+  tabla=sat2 -- ownership is the real Red Hidrologica Nacional but the
+  "sat2" table label is ambiguous enough to leave unmapped) and the
+  single `tipo='V'` row are deliberately not mapped; config-only to add
+  later if their real meaning is confirmed.
+
+  Real gotcha, confirmed live: paging (`startIndex`+`count`) against this
+  layer throws `IOException("Cannot do natural order without a primary
+  key...")` -- the same underlying GeoServer limitation GGMN's `sort_by`
+  workaround exists for, just a blunter error message (GGMN NPEs instead
+  of naming the cause). `wfs.sort_by: sitecode` fixes it here too.
+
+  1,909 stations total in the layer; most (1,706) are Argentina but it
+  also carries some cross-border Plata Basin stations (Brazil 79,
+  Uruguay ~4) and 118 with no `pais` set -- not filtered out by
+  `cql_filter` (kept simple, one predicate per compartment), left to the
+  coverage bbox's client-side filtering like every other source. No
+  period-of-record field on this layer -- first_obs/last_obs null, as
+  for BoM/WISE/WQP.
+wfs:
+  version: "2.0.0"
+  page_size: 1000
+  sort_by: sitecode
+  collections:
+    Q:
+      type_name: public2:estaciones_view
+      id_field: sitecode
+      name_field: nombre
+      cql_filter: "tipo='H'"
+      variable_field: tipo
+    P:
+      type_name: public2:estaciones_view
+      id_field: sitecode
+      name_field: nombre
+      cql_filter: "tipo IN ('P','M')"
+      variable_field: tipo
+    SW:
+      type_name: public2:estaciones_view
+      id_field: sitecode
+      name_field: nombre
+      cql_filter: "tipo='E'"
+      variable_field: tipo

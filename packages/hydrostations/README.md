@@ -42,8 +42,10 @@ real stations outside the network's republishable ref range get
 to vary that per row), **DGA** (Chile, Q + P + WQ + SNOW + SW — second
 `arcgis_feature_server` user, the one that needed Esri-JSON output
 support, elevation/catchment-area fields, and epoch-ms dates added to
-that protocol). Every registered source now has a working
-adapter.
+that protocol), **INA** (Argentina, Q + P + SW — second `wfs` protocol
+user, one shared layer split by a native type field via new
+`cql_filter`/`variable_field` support). Every registered source now has
+a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each

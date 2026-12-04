@@ -85,3 +85,68 @@ def test_fetch_stations_includes_bbox_param(mocked_api: respx.MockRouter, regist
     params = dict(route.calls[0].request.url.params)
     assert params["bbox"] == "4.0,50.0,7.0,54.0,EPSG:4326"
     assert params["sortBy"] == "id"
+
+
+# Tested against the real INA (Argentina) register entry -- our second
+# wfs instance, and the one that needed cql_filter/variable_field: one
+# shared layer covering Q/P/SW via a native `tipo` attribute.
+
+_INA_URL = "https://alerta.ina.gob.ar/geoserver/ows"
+
+
+def _ina_feature(sitecode: int, tipo: str = "H", nombre: str = "Test Station",
+                  lon: float = -58.5, lat: float = -32.4) -> dict:
+    return {
+        "type": "Feature",
+        "properties": {"sitecode": sitecode, "nombre": nombre, "tipo": tipo},
+        "geometry": {"type": "Point", "coordinates": [lon, lat]},
+    }
+
+
+def test_fetch_stations_applies_cql_filter_per_compartment(
+    mocked_api: respx.MockRouter, register_entries
+):
+    route = mocked_api.get(_INA_URL).mock(
+        return_value=httpx.Response(200, json={"features": [_ina_feature(1)]})
+    )
+
+    frame = WfsAdapter(register_entries["ina"]).fetch_stations(compartment="Q")
+
+    assert dict(route.calls[0].request.url.params)["CQL_FILTER"] == "tipo='H'"
+    row = frame.iloc[0]
+    assert row["source"] == "ina"
+    assert row["source_id"] == "1"
+    assert row["canonical_id"] == "ina:1"
+    assert row["compartment"] == "Q"
+    assert row["variables"] == ["H"]
+    assert str(row["first_obs"]) == "NaT"
+
+
+def test_fetch_stations_p_compartment_uses_in_filter(
+    mocked_api: respx.MockRouter, register_entries
+):
+    route = mocked_api.get(_INA_URL).mock(return_value=httpx.Response(200, json={"features": []}))
+
+    WfsAdapter(register_entries["ina"]).fetch_stations(compartment="P")
+
+    assert dict(route.calls[0].request.url.params)["CQL_FILTER"] == "tipo IN ('P','M')"
+
+
+def test_fetch_stations_skips_null_geometry(mocked_api: respx.MockRouter, register_entries):
+    # Confirmed live on INA's estaciones_view: a minority of rows have a
+    # null geometry.
+    mocked_api.get(_INA_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "features": [
+                    _ina_feature(1),
+                    {"type": "Feature", "properties": {"sitecode": 2, "nombre": "No geom"},
+                     "geometry": None},
+                ]
+            },
+        )
+    )
+
+    frame = WfsAdapter(register_entries["ina"]).fetch_stations(compartment="Q")
+    assert list(frame["source_id"]) == ["1"]
