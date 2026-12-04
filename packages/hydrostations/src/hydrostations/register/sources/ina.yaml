@@ -24,11 +24,19 @@ notes: >
   `tipo='H'` (hidrometrica, 416 stations) -> Q, `tipo IN ('P','M')`
   (pluviometrica 276 + meteorologica 444, same "meteorological stations
   also report rainfall" convention as DGA's Meteorologicas) -> P,
-  `tipo='E'` (presas/dams-reservoirs, 79) -> SW. `tipo='A'` (690,
-  tabla=sat2 -- ownership is the real Red Hidrologica Nacional but the
-  "sat2" table label is ambiguous enough to leave unmapped) and the
-  single `tipo='V'` row are deliberately not mapped; config-only to add
-  later if their real meaning is confirmed.
+  `tipo='E'` (presas/dams-reservoirs, 79) -> SW.
+
+  `tipo='A'` (690 stations, tabla=sat2 for 684 of them) was originally
+  left unmapped -- the "sat2" table label alone was too ambiguous to
+  resolve. Confirmed live via GeoServer's own `GetLegendGraphic` for this
+  layer (not previously checked): the SLD legend names each `tipo` rule
+  explicitly, and `tipo='A'` is named "Hidro+Meteorologica" -- a real
+  dual-purpose station type, not a third hidden compartment. Folded into
+  *both* Q and P (one record per matching compartment, same
+  `canonical_id` in each -- same pattern ISMN already uses for a station
+  reporting more than one compartment). `tipo='V'` ("Virtual" per the
+  same legend -- a single row, evidently a modeled/synthetic point, not
+  a real station) stays unmapped.
 
   Real gotcha, confirmed live: paging (`startIndex`+`count`) against this
   layer throws `IOException("Cannot do natural order without a primary
@@ -52,13 +60,13 @@ wfs:
       type_name: public2:estaciones_view
       id_field: sitecode
       name_field: nombre
-      cql_filter: "tipo='H'"
+      cql_filter: "tipo='H' OR tipo='A'"
       variable_field: tipo
     P:
       type_name: public2:estaciones_view
       id_field: sitecode
       name_field: nombre
-      cql_filter: "tipo IN ('P','M')"
+      cql_filter: "tipo IN ('P','M','A')"
       variable_field: tipo
     SW:
       type_name: public2:estaciones_view
