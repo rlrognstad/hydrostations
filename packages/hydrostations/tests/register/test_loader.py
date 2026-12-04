@@ -51,6 +51,7 @@ def test_load_entries_reads_real_production_register():
         "dmh",
         "insivumeh",
         "dhm_np",
+        "nea",
     }
 
 

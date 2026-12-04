@@ -67,7 +67,10 @@ station list) and each station's own detail page (the only place
 coordinates exist) -- the other 20 are decommissioned/duplicate/
 manual-only rows with no resolvable lat/lon, skipped like any other
 null-location station, the slowest source in the register alongside
-SIEREM/CoCoRaHS). Every registered source now has a working adapter.
+SIEREM/CoCoRaHS). **NEA** (Singapore's National Environment Agency, P
+— 91 real-time rainfall stations via data.gov.sg's open API gateway,
+real lat/lon attached to every station in one call, no detail-page
+join needed). Every registered source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each
