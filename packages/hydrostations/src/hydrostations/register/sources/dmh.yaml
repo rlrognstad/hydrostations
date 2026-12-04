@@ -1,0 +1,31 @@
+source_id: dmh
+name: Dirección de Meteorología e Hidrología (DMH)
+operator: "Dirección Nacional de Aeronáutica Civil (DINAC), Paraguay"
+source_class: agency
+protocol: dmh_emas
+endpoint: https://www.meteorologia.gov.py/emas/data.json
+license: >-
+  No explicit license statement found on the serving site; Paraguay's
+  own open-data portal (datos.gov.py) was down for maintenance when
+  checked. Treated as open government data, citation to DMH requested,
+  same precedent as DGA/INA.
+redistribution_ok: true
+compartments: [P]
+coverage:
+  - [-63.0, -28.0, -53.5, -19.0]  # continental Paraguay
+notes: >
+  Found via DMH's own site (meteorologia.gov.py), confirmed live. DMH's
+  river-level network (Q) has no usable coordinates anywhere on its
+  pages or their detail pages -- deliberately left unmapped rather than
+  geocoding station names ourselves.
+
+  DMH's automatic weather-station network (EMAS), by contrast, is a
+  clean no-auth JSON endpoint: `emas/data.json`, one flat object keyed
+  by station code, 99 stations confirmed live, real lat/lon/elevation,
+  no nulls, no duplicate codes. Every station reports precipitation
+  alongside temperature/humidity/wind/radiation -- same "meteorological
+  network counts as P" convention as DGA's Meteorologicas and INA's
+  `tipo IN ('P','M')`. The feed also carries a handful of
+  non-DMH-operated stations (Itaipu Binacional, two collaborator
+  networks) published through this same shared page -- kept, not
+  filtered out, same reasoning as INA's cross-border stations.
