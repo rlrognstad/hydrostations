@@ -66,16 +66,29 @@ def test_fetch_stations_parses_index_and_station_files(
     )
     plgra = mocked_api.get(_PLGRA).mock(return_value=httpx.Response(200, text=_kml()))
     outline = mocked_api.get(_OUTLINE).mock(return_value=httpx.Response(200, text="<kml/>"))
-    synop = mocked_api.get(_SYNOP).mock(return_value=httpx.Response(200, text=_kml()))
+    synop = mocked_api.get(_SYNOP).mock(
+        return_value=httpx.Response(
+            200,
+            text=_kml(
+                _placemark(
+                    "1090000100", "ABIDJAN AERO", -3.9333, 5.25,
+                    dates="Pluie journaliere a ABIDJAN AERO du 1-1-1936 au 31-12-2000 en mm",
+                )
+            ),
+        )
+    )
 
     frame = SieremAdapter(register_entries["sierem"]).fetch_stations()
 
-    # basin outline and unmapped synoptic files are never requested
+    # basin outlines are never requested; SYNOP is now folded into P
     assert outline.call_count == 0
-    assert synop.call_count == 0
+    assert synop.called
     assert hydro.called and pluvi.called and plgra.called
 
-    assert sorted(frame["compartment"]) == ["P", "Q"]
+    assert sorted(frame["compartment"]) == ["P", "P", "Q"]
+    synoptic = frame[frame["source_id"] == "1090000100"].iloc[0]
+    assert synoptic["compartment"] == "P"
+    assert str(synoptic["first_obs"].date()) == "1936-01-01"
     q = frame[frame["compartment"] == "Q"].iloc[0]
     assert q["source"] == "sierem"
     assert q["source_id"] == "1093501003"
@@ -104,11 +117,12 @@ def test_compartment_filter_only_fetches_matching_type_files(
         )
     )
     plgra = mocked_api.get(_PLGRA).mock(return_value=httpx.Response(200, text=_kml()))
+    synop = mocked_api.get(_SYNOP).mock(return_value=httpx.Response(200, text=_kml()))
 
     frame = SieremAdapter(register_entries["sierem"]).fetch_stations(compartment="P")
 
     assert hydro.call_count == 0
-    assert pluvi.called and plgra.called
+    assert pluvi.called and plgra.called and synop.called
     assert list(frame["compartment"]) == ["P"]
 
 
@@ -141,6 +155,7 @@ def test_fetch_stations_skips_files_that_error(mocked_api: respx.MockRouter, reg
         return_value=httpx.Response(200, text=_kml(_placemark("100009", "OK", 3.0, 4.0)))
     )
     mocked_api.get(_PLGRA).mock(return_value=httpx.Response(200, text=_kml()))
+    mocked_api.get(_SYNOP).mock(return_value=httpx.Response(200, text=_kml()))
 
     frame = SieremAdapter(register_entries["sierem"]).fetch_stations()
     assert list(frame["source_id"]) == ["100009"]
@@ -161,6 +176,7 @@ def test_fetch_stations_filters_by_bbox_client_side(
     )
     mocked_api.get(_PLUVI).mock(return_value=httpx.Response(200, text=_kml()))
     mocked_api.get(_PLGRA).mock(return_value=httpx.Response(200, text=_kml()))
+    mocked_api.get(_SYNOP).mock(return_value=httpx.Response(200, text=_kml()))
 
     frame = SieremAdapter(register_entries["sierem"]).fetch_stations(
         bbox=BBox(min_lon=0.0, min_lat=0.0, max_lon=20.0, max_lat=20.0)
