@@ -442,6 +442,23 @@ class InsivumehEntry(SourceEntryBase):
     insivumeh: InsivumehConfig
 
 
+class DhmNpConfig(BaseModel):
+    # A CodeIgniter AJAX endpoint (POST, no payload needed) -- the full
+    # river-watch station list (id/name/basin/district/waterLevel/
+    # warning/danger level), confirmed live, but with no coordinates.
+    table_url: str
+    # Per-station detail page -- the only place coordinates/elevation
+    # exist, confirmed live (embedded server-side as a `var river =
+    # '{...}';` JSON blob, not fetched via its own AJAX call). `{id}` is
+    # replaced with the station's id from `table_url`'s response.
+    detail_url_template: str
+
+
+class DhmNpEntry(SourceEntryBase):
+    protocol: Literal["dhm_np_hydrology"]
+    dhm_np: DhmNpConfig
+
+
 SourceEntry = Annotated[
     KiwisEntry
     | WfsEntry
@@ -464,7 +481,8 @@ SourceEntry = Annotated[
     | GlobeEntry
     | OpwEntry
     | DmhEntry
-    | InsivumehEntry,
+    | InsivumehEntry
+    | DhmNpEntry,
     Field(discriminator="protocol"),
 ]
 SourceEntryAdapter: TypeAdapter[SourceEntry] = TypeAdapter(SourceEntry)

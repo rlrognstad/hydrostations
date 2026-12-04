@@ -61,7 +61,13 @@ coordinates anywhere on the site and is deliberately left unmapped),
 on two genuinely different wire formats: a public Google My Maps KML
 export for 68 river-gauge stations, and a static Folium page whose 216
 automatic-station popups are embedded as base64 `data:` iframes rather
-than plain HTML). Every registered source now has a working adapter.
+than plain HTML), **DHM** (Nepal, Q — first Asian source; 314 of 334 real-time
+river-level stations, joined from a CodeIgniter AJAX endpoint (the
+station list) and each station's own detail page (the only place
+coordinates exist) -- the other 20 are decommissioned/duplicate/
+manual-only rows with no resolvable lat/lon, skipped like any other
+null-location station, the slowest source in the register alongside
+SIEREM/CoCoRaHS). Every registered source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each

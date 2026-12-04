@@ -1,0 +1,63 @@
+source_id: dhm_np
+name: Department of Hydrology and Meteorology (DHM)
+operator: "DHM, Government of Nepal"
+source_class: agency
+protocol: dhm_np_hydrology
+endpoint: https://dhm.gov.np
+license: >-
+  No explicit open-data license statement found; DHM's site footer
+  carries a generic copyright notice, and a "Request Data" form exists
+  for some data categories. Treated as open given the live River Watch
+  map and its station detail pages are public with no auth, citation to
+  DHM requested, same precedent as DGA/INA/DMH/INSIVUMEH.
+redistribution_ok: true
+compartments: [Q]
+coverage:
+  - [80.0, 26.3, 88.3, 30.5]  # continental Nepal
+notes: >
+  Found via DHM's own site menu ("Hydrology" -> "River Watch"),
+  confirmed live, no auth. A real near-real-time Q network (334
+  stations, warning/danger thresholds, live water-level readings), but
+  assembled from two different pages, neither a clean single API:
+
+  `dhm_np.table_url` (`site/riverWatchTableViewData`, POST, no payload
+  needed) returns the full station list in one call -- id/name/basin/
+  district/current waterLevel+datetime/warning level/danger level --
+  but with no coordinates anywhere in it.
+
+  `dhm_np.detail_url_template` (`hydrology/hms-Single/{id}`) is the only
+  place coordinates/elevation exist, confirmed live -- embedded
+  server-side as a `var river = '{...}';` JSON blob baked into each
+  station's own detail page's HTML, not its own AJAX call. 20 of the
+  334 stations (confirmed live via a full sweep, not a sample) have
+  null lat/lon on their detail page -- overwhelmingly explained by the
+  station's own name/tags/description: "(duplicate station)", "(old -
+  doesn't exist)", "RIVER_delete", "Non-Op"/"no communication since
+  2021", or a bare manual station with no RLS/GPS ("HS_manual"). These
+  are skipped, same reasoning as every other null-geometry/
+  null-location skip in this register -- a real, confirmed data-quality
+  characteristic of DHM's own list (largely decommissioned/placeholder
+  rows), not a fetch or parsing failure (zero HTTP errors, zero
+  regex/JSON failures across all 334 stations).
+
+  The real map's marker-layer AJAX endpoint (which the page's own JS
+  confirms does carry coordinates in one call) consistently 404s
+  however it's called directly -- every plausible route guess
+  (`site/getRiverWatchFilter`, `site/getRiverWatchMapFilterData`, and
+  variations) failed, unlike `riverWatchTableViewData`, which works
+  from a plain request with no special headers. Likely routing that
+  only resolves inside the SPA's own request context. The per-station
+  detail page is the one path confirmed to actually work, at the cost
+  of one request per station (334 extra requests) -- confirmed live to
+  take a few minutes end to end, the slowest source in the register
+  alongside SIEREM/CoCoRaHS.
+
+  Q only. DHM's rainfall network exists on a separate page
+  (`hydrology/rainfall-watch-map`) with the same two-page shape, but its
+  own map-data AJAX endpoint (`hydrology/getRainfallFilter`) returned an
+  empty result for every no-filter payload tried -- left unbuilt rather
+  than guessed at; a real follow-up if the right filter payload is ever
+  confirmed.
+dhm_np:
+  table_url: https://dhm.gov.np/site/riverWatchTableViewData
+  detail_url_template: https://dhm.gov.np/hydrology/hms-Single/{id}

@@ -7,7 +7,7 @@ This documents the *input* schema — how a source is declared in
 
 One YAML file = one source. Every file is validated at load time against the
 pydantic models in `hydrostations.register.models`, discriminated by its
-`protocol` field into one of twenty-two entry types. `protocol` picks both the
+`protocol` field into one of twenty-three entry types. `protocol` picks both the
 adapter class that serves the source (`register/loader.py`'s
 `_ADAPTER_CLASSES`) and the shape of that entry's protocol-specific config
 block.
@@ -31,7 +31,7 @@ block.
 | `skip_out_of_coverage` | `bool` | no (`false`) | Opt-in: skip fetching entirely when the query bbox can't intersect `coverage`. Only NWIS sets this, to dodge its own bbox-size API limit — coverage boxes are coarse, so this isn't applied by default. |
 | `notes` | `str \| None` | no | Free text — real findings from live investigation belong here, not just aspirational docs. |
 
-## The twenty-two entry types
+## The twenty-three entry types
 
 Every entry type adds one `Literal["..."]` protocol tag and, except for
 `AmerifluxEntry`, `WqpEntry`, and `DmhEntry`, one nested config block carrying whatever
@@ -71,6 +71,7 @@ classDiagram
     SourceEntryBase <|-- PsmslEntry
     SourceEntryBase <|-- DmhEntry
     SourceEntryBase <|-- InsivumehEntry
+    SourceEntryBase <|-- DhmNpEntry
 
     KiwisEntry --> KiwisConfig : kiwis
     WfsEntry --> WfsConfig : wfs
@@ -90,6 +91,7 @@ classDiagram
     IsmnEntry --> IsmnConfig : ismn
     PsmslEntry --> PsmslConfig : psmsl
     InsivumehEntry --> InsivumehConfig : insivumeh
+    DhmNpEntry --> DhmNpConfig : dhm_np
 
     class KiwisEntry { protocol: "kiwis" }
     class WfsEntry { protocol: "wfs" }
@@ -103,6 +105,7 @@ classDiagram
     class HubeauEntry { protocol: "hubeau" }
     class DmhEntry { protocol: "dmh_emas" }
     class InsivumehEntry { protocol: "insivumeh_mixed" }
+    class DhmNpEntry { protocol: "dhm_np_hydrology" }
     class SieremEntry { protocol: "bulk_kml" }
     class NrfaEntry { protocol: "nrfa_ws" }
     class SnotelEntry { protocol: "snotel_awdb" }
@@ -238,6 +241,8 @@ params), filter client-side via `BulkFileAdapter._filter_by_bbox()`.
 **`DmhEntry`** (`protocol: dmh_emas`) — no config block (nothing protocol-specific to declare), same reasoning as `AmerifluxEntry`. Real user: **dmh** (Paraguay's Dirección de Meteorología e Hidrología). One flat JSON object (`emas/data.json`) keyed by station code, bundling metadata and the latest observation together, no query params. First source where the *other* real network on the same site (river-level gauges) was investigated and deliberately left unmapped rather than built, because it has no coordinates anywhere on the site to build a `Station` record from.
 
 **`InsivumehEntry`** (`protocol: insivumeh_mixed`) — Real user: **insivumeh** (Guatemala). `insivumeh.hydro_kml_url` (`str`): a public Google My Maps KML export, Q, 68 real river-gauge stations mixed with basin-outline polygons (skipped). `insivumeh.automatic_stations_url` (`str`): a static server-rendered Folium page, P, 216 automatic weather stations whose popups are embedded as base64 `data:` iframes with no shared id to join against their marker -- pairing is positional (each marker immediately followed by its own popup in document order). First source with two genuinely different compartments on two genuinely different wire formats under one register entry, one fetch path per compartment inside the same adapter.
+
+**`DhmNpEntry`** (`protocol: dhm_np_hydrology`) — Real user: **dhm_np** (Nepal, first Asian source). `dhm_np.table_url` (`str`): a CodeIgniter AJAX endpoint returning the full real-time river-watch station list in one call, but with no coordinates. `dhm_np.detail_url_template` (`str`, `{id}` placeholder): each station's own detail page, the only place coordinates/elevation exist -- one extra request per station (334, confirmed live), the slowest source in the register alongside SIEREM/CoCoRaHS.
 
 ## Worked example
 
