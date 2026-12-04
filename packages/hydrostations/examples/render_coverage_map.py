@@ -23,9 +23,9 @@ clipped down from the whole country); a future regional source with no
 good country/continent match falls back to the plain rectangle.
 
 This is meant to need almost no editing as adapters are added: any new
-adapter's `coverage`/`compartments` are picked up automatically from the
-registry. You may want to add a `NETWORK_COLOR_SLOTS` entry (see its
-docstring) and a `_SOURCE_REGION_MATCH` entry for a real-shape outline.
+adapter's `coverage`/`compartments`, and its color (see
+`_assign_colors()`), are picked up automatically from the registry. You
+may want to add a `_SOURCE_REGION_MATCH` entry for a real-shape outline.
 
 Run:
     uv run --package hydrostations python examples/render_coverage_map.py
@@ -33,6 +33,7 @@ Run:
 
 from __future__ import annotations
 
+import colorsys
 import json
 from pathlib import Path
 
@@ -65,14 +66,11 @@ _COVERAGE_SIMPLIFY_TOLERANCE = 0.05  # finer than the backdrop -- these are the 
 # to be fast and to never trip a real API's bbox-size limit.
 _PROBE_BBOX = BBox(min_lon=-140.0, min_lat=10.0, max_lon=-139.999, max_lat=10.001)
 
-# Fixed categorical color order (the dataviz palette's validated 8-hue set,
-# assigned in order -- never reassign an existing network's slot, and never
-# reuse a hue). GGMN doesn't need a slot: coverage spanning the full globe
-# is auto-detected below and rendered as a neutral background wash instead
-# of competing for a hue. Add new *regional* networks at the next unused
-# slot; past slot 8, fold additional networks into a shared "Other" style
-# or split the map into facets -- the palette's own guidance for going
-# past 4-8 categorical series.
+# Fixed hues from the dataviz palette's original validated 8-hue pass --
+# never reassign one of these, and never reuse a hue for a new network.
+# GGMN doesn't need a slot: coverage spanning the full globe is
+# auto-detected below and rendered as a neutral background wash instead of
+# competing for a hue.
 NETWORK_COLOR_SLOTS: dict[str, str] = {
     "nwis": "#2a78d6",  # slot 1 blue
     "bom": "#008300",  # slot 2 green
@@ -83,7 +81,99 @@ NETWORK_COLOR_SLOTS: dict[str, str] = {
     "hubeau": "#4a3aa7",  # slot 7 violet
     "nrfa": "#e34948",  # slot 8 red
 }
-_FALLBACK_COLOR = "#898781"  # muted ink; used if a network has no assigned slot yet
+
+# Every other regional network gets a color generated here rather than the
+# flat muted fallback this map used to show past the original 8 -- real
+# problem, confirmed visually: as the register grew past 20 sources, most
+# of the map (dga/ina/lawa/dinagua/dmh/ideam/waterinfo/opw/ameriflux/
+# cocorahs/snotel/wqp, at last count) rendered as indistinguishable gray.
+# The 8 fixed hues above carve the wheel into several leftover arcs of
+# very different sizes (one pair ~80-90deg wide, several under 40deg) --
+# generated colors are spread *evenly across that leftover arc length*,
+# not just dropped into whichever gap a naive sequential search hits
+# first, or every new network ends up crammed into the two biggest gaps
+# while the smaller ones go unused (confirmed by hand: that was this
+# approach's first draft). `_MIN_HUE_GAP_DEGREES` keeps every generated
+# hue at least that far from each of the 8 fixed ones; small enough that
+# most of the wheel stays available even with all 8 slots excluded.
+# Assignment is by sorted source_id, not registry order, so a given
+# source's color stays stable release to release regardless of what else
+# gets added or removed.
+_MIN_HUE_GAP_DEGREES = 10
+
+
+def _hex_to_hue(hex_color: str) -> float:
+    r, g, b = (int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    return colorsys.rgb_to_hls(r, g, b)[0] * 360
+
+
+def _available_hue_ranges(avoid_hues: list[float], gap: float) -> list[tuple[float, float]]:
+    """[start, end) hue ranges covering 0..360 that stay `gap` degrees from
+    every hue in `avoid_hues`, merging overlapping exclusion bands (and
+    ones that wrap past 0/360) before taking the complement."""
+    excluded = []
+    for h in avoid_hues:
+        lo, hi = h - gap, h + gap
+        if lo < 0:
+            excluded.append((0.0, hi))
+            excluded.append((360 + lo, 360.0))
+        elif hi > 360:
+            excluded.append((lo, 360.0))
+            excluded.append((0.0, hi - 360))
+        else:
+            excluded.append((lo, hi))
+    excluded.sort()
+
+    merged: list[list[float]] = []
+    for lo, hi in excluded:
+        if merged and lo <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], hi)
+        else:
+            merged.append([lo, hi])
+
+    available = []
+    cursor = 0.0
+    for lo, hi in merged:
+        if lo > cursor:
+            available.append((cursor, lo))
+        cursor = max(cursor, hi)
+    if cursor < 360:
+        available.append((cursor, 360.0))
+    return available or [(0.0, 360.0)]
+
+
+def _generate_extended_palette(n: int, avoid_hues: list[float]) -> list[str]:
+    if n == 0:
+        return []
+    ranges = _available_hue_ranges(avoid_hues, _MIN_HUE_GAP_DEGREES)
+    total = sum(hi - lo for lo, hi in ranges)
+    step = total / n
+
+    colors = []
+    for i in range(n):
+        offset = (i + 0.5) * step
+        for lo, hi in ranges:
+            width = hi - lo
+            if offset <= width:
+                hue = lo + offset
+                break
+            offset -= width
+        else:
+            hue = ranges[-1][1]
+        r, g, b = colorsys.hls_to_rgb(hue / 360, 0.52, 0.55)
+        colors.append(f"#{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}")
+    return colors
+
+
+def _assign_colors(regional_source_ids: list[str]) -> dict[str, str]:
+    """`NETWORK_COLOR_SLOTS` plus a generated color for every other source."""
+    colors = dict(NETWORK_COLOR_SLOTS)
+    unassigned = sorted(s for s in regional_source_ids if s not in colors)
+    fixed_hues = [_hex_to_hue(c) for c in NETWORK_COLOR_SLOTS.values()]
+    palette = _generate_extended_palette(len(unassigned), fixed_hues)
+    for source_id, color in zip(unassigned, palette, strict=True):
+        colors[source_id] = color
+    return colors
 
 GLOBAL_COVERAGE_THRESHOLD = (359.0, 179.0)  # (min lon-span, min lat-span) to count as "global"
 
@@ -203,10 +293,16 @@ def build_map_data() -> dict:
     ]
     world = [c for c in world if c["rings"]]
 
+    registry = _default_registry()
+    regional_source_ids = [
+        a.source for a in registry.values() if not _is_global(a.coverage)
+    ]
+    colors = _assign_colors(regional_source_ids)
+
     regional = []
     global_networks = []
 
-    for adapter in _default_registry().values():
+    for adapter in registry.values():
         implemented = _is_implemented(adapter)
         entry_base = {
             "network": adapter.source,
@@ -218,7 +314,7 @@ def build_map_data() -> dict:
             global_networks.append(entry_base)
             continue
 
-        color = NETWORK_COLOR_SLOTS.get(adapter.source, _FALLBACK_COLOR)
+        color = colors[adapter.source]
         shape = real_coverage_shape(adapter.source, adapter.coverage, countries)
         if shape is not None:
             rings = geom_to_rings(shape, simplify_tolerance=_COVERAGE_SIMPLIFY_TOLERANCE)
