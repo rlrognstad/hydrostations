@@ -28,6 +28,7 @@ from hydrostations.adapters.bulk.ghcnd import GhcndAdapter
 from hydrostations.adapters.bulk.grdc import GrdcAdapter
 from hydrostations.adapters.bulk.insivumeh import InsivumehAdapter
 from hydrostations.adapters.bulk.ismn import IsmnAdapter
+from hydrostations.adapters.bulk.nea import NeaAdapter
 from hydrostations.adapters.bulk.nrfa import NrfaAdapter
 from hydrostations.adapters.bulk.opw import OpwAdapter
 from hydrostations.adapters.bulk.psmsl import PsmslAdapter
@@ -70,6 +71,7 @@ _ADAPTER_CLASSES: dict[str, type[SourceAdapter]] = {
     "dmh_emas": DmhAdapter,
     "dhm_np_hydrology": DhmNpAdapter,
     "insivumeh_mixed": InsivumehAdapter,
+    "nea_rainfall": NeaAdapter,
 }
 
 

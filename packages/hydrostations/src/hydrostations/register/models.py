@@ -459,6 +459,14 @@ class DhmNpEntry(SourceEntryBase):
     dhm_np: DhmNpConfig
 
 
+class NeaEntry(SourceEntryBase):
+    # No config block -- nothing protocol-specific to declare: a single
+    # compartment, one flat JSON endpoint with station metadata (incl.
+    # real lat/lon) and the latest reading bundled together, same
+    # reasoning as DMH.
+    protocol: Literal["nea_rainfall"]
+
+
 SourceEntry = Annotated[
     KiwisEntry
     | WfsEntry
@@ -482,7 +490,8 @@ SourceEntry = Annotated[
     | OpwEntry
     | DmhEntry
     | InsivumehEntry
-    | DhmNpEntry,
+    | DhmNpEntry
+    | NeaEntry,
     Field(discriminator="protocol"),
 ]
 SourceEntryAdapter: TypeAdapter[SourceEntry] = TypeAdapter(SourceEntry)

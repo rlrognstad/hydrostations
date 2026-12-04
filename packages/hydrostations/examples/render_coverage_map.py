@@ -202,6 +202,7 @@ _SOURCE_REGION_MATCH: dict[str, dict] = {
     "dmh": {"iso_a3": ["PRY"]},
     "insivumeh": {"iso_a3": ["GTM"]},
     "dhm_np": {"iso_a3": ["NPL"]},
+    "nea": {"iso_a3": ["SGP"]},
     "wise": {"continent": ["Europe"]},
     "sierem": {"continent": ["Africa", "Europe"]},
     "waterinfo": {"iso_a3": ["BEL"]},  # clipped to the Flanders-only bbox below

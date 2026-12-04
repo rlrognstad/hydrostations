@@ -1,0 +1,35 @@
+source_id: nea
+name: National Environment Agency (NEA)
+operator: "National Environment Agency, Singapore"
+source_class: agency
+protocol: nea_rainfall
+endpoint: https://api-open.data.gov.sg/v2/real-time/api/rainfall
+license: >-
+  data.gov.sg Open Data Licence (data.gov.sg/open-data-licence):
+  a perpetual, royalty-free, worldwide, non-exclusive licence to use
+  the datasets, with attribution requested -- a genuine explicit open
+  licence statement, confirmed live on the page itself, rather than the
+  "treated as open" fallback used for several other sources in this
+  register.
+redistribution_ok: true
+compartments: [P]
+coverage:
+  - [103.6, 1.13, 104.1, 1.48]  # Singapore
+notes: >
+  Found while scouting Asia for sources after DHM Nepal -- Singapore's
+  own water-level network (PUB) wasn't located within the search, but
+  data.gov.sg's real-time API gateway serves NEA's rainfall network
+  cleanly: `v2/real-time/api/rainfall`, no auth, CORS open
+  (`access-control-allow-origin: *`), confirmed live. One call returns
+  both the full 91-station list (with real `location.latitude`/
+  `location.longitude` already attached -- no per-station detail-page
+  join needed, unlike DHM Nepal) and a single `readings` entry carrying
+  the latest 5-minute rainfall total per station plus its own
+  timestamp. No nulls, no duplicate station ids seen live.
+
+  No elevation field anywhere in the response; left null.
+
+  The same API family (`v2/real-time/api/...`) also serves air-
+  temperature, wind, humidity, and PM2.5 endpoints -- not hydrological,
+  not registered here. A water-level/tide endpoint for Singapore was
+  not found during this round; PUB's own site was not dug into for one.
