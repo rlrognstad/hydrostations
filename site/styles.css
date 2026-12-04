@@ -485,7 +485,7 @@ section.on-paper .section-head p {
 
 .register-row {
   display: grid;
-  grid-template-columns: 1.9fr 1fr 1.1fr 1fr;
+  grid-template-columns: 1.9fr 1fr 1.1fr 1fr 1.3fr;
   gap: 16px;
   align-items: center;
   padding: 18px 4px;
@@ -499,6 +499,50 @@ section.on-paper .section-head p {
   text-transform: uppercase;
   color: var(--foam);
   padding-bottom: 12px;
+}
+
+.th-sort {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  background: none;
+  border: none;
+  color: var(--foam);
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.th-sort:hover,
+.th-sort:focus-visible {
+  color: var(--mist);
+}
+
+.th-sort::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  opacity: 0;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: opacity 0.12s ease;
+}
+
+.th-sort.sort-active {
+  color: var(--mist);
+}
+
+.th-sort.sort-active::after {
+  opacity: 1;
+}
+
+.th-sort.sort-active[data-sort-dir="desc"]::after {
+  transform: rotate(135deg);
+  margin-top: -3px;
 }
 
 .reg-name a {
@@ -577,6 +621,29 @@ section.on-paper .section-head p {
 .reg-status.stub {
   color: color-mix(in srgb, var(--foam) 55%, transparent);
   font-style: italic;
+}
+
+.reg-license {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--foam);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.license-mark {
+  flex: 0 0 auto;
+  cursor: default;
+}
+
+.reg-license[data-ok="false"] .license-mark {
+  color: var(--gauge-bright);
+}
+
+.reg-license[data-ok="mixed"] .license-label {
+  font-style: italic;
+  color: color-mix(in srgb, var(--foam) 80%, transparent);
 }
 
 @media (max-width: 720px) {

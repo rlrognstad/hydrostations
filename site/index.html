@@ -123,155 +123,252 @@
 
       <div class="register" id="register-table">
         <div class="register-row head">
-          <div>Source</div>
-          <div>Class</div>
-          <div>Compartments</div>
-          <div>Coverage</div>
+          <button type="button" class="th-sort" data-sort-key="name">Source</button>
+          <button type="button" class="th-sort" data-sort-key="class">Class</button>
+          <button type="button" class="th-sort" data-sort-key="compartments">Compartments</button>
+          <button type="button" class="th-sort" data-sort-key="status">Coverage</button>
+          <button type="button" class="th-sort" data-sort-key="license">License</button>
         </div>
 
-        <div class="register-row" data-class="agency" data-compartments="Q,GW,SW">
-          <div class="reg-name"><a href="https://waterdata.usgs.gov/nwis" target="_blank" rel="noopener"><code>nwis</code></a><small>USGS National Water Information System</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">Q · GW · SW</div>
-          <div class="reg-status">United States</div>
+        <div class="register-row" data-class="research" data-compartments="ET">
+          <div class="reg-name"><a href="https://ameriflux.lbl.gov/" target="_blank" rel="noopener"><code>ameriflux</code></a><small>AmeriFlux</small></div>
+          <div><span class="badge research">Research</span></div>
+          <div class="reg-compartments">ET</div>
+          <div class="reg-status">Americas</div>
+          <div class="reg-license" data-ok="mixed">
+            <span class="license-mark" title="Mixed per-site: CC BY 4.0 for sites under the modern Data-Sharing Policy, &quot;Legacy&quot; for older-policy sites requiring PI approval. Set per-record, not uniform.">±</span>
+            <span class="license-label">CC&nbsp;BY&nbsp;4.0&nbsp;/&nbsp;Legacy (per-record)</span>
+          </div>
         </div>
         <div class="register-row" data-class="agency" data-compartments="Q,GW">
           <div class="reg-name"><a href="http://www.bom.gov.au/waterdata/" target="_blank" rel="noopener"><code>bom</code></a><small>Bureau of Meteorology Water Data Online</small></div>
           <div><span class="badge agency">Agency</span></div>
           <div class="reg-compartments">Q · GW</div>
           <div class="reg-status">Australia</div>
-        </div>
-        <div class="register-row" data-class="research" data-compartments="GW">
-          <div class="reg-name"><a href="https://un-igrac.org/our-work/activities/global-groundwater-monitoring-network-ggmn/" target="_blank" rel="noopener"><code>ggmn</code></a><small>Global Groundwater Monitoring Network</small></div>
-          <div><span class="badge research">Research</span></div>
-          <div class="reg-compartments">GW</div>
-          <div class="reg-status">Global</div>
-        </div>
-        <div class="register-row" data-class="agency" data-compartments="Q,GW,SW">
-          <div class="reg-name"><a href="https://water.europa.eu/freshwater" target="_blank" rel="noopener"><code>wise</code></a><small>Water Information System for Europe</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">Q · GW · SW</div>
-          <div class="reg-status">Europe</div>
-        </div>
-        <div class="register-row" data-class="agency" data-compartments="Q,P">
-          <div class="reg-name"><a href="https://www.snirh.gov.br/hidroweb/" target="_blank" rel="noopener"><code>hidroweb</code></a><small>HidroWeb / SNIRH, Brazil</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">Q · P</div>
-          <div class="reg-status">Brazil</div>
-        </div>
-        <div class="register-row" data-class="agency" data-compartments="Q">
-          <div class="reg-name"><a href="https://wateroffice.ec.gc.ca/" target="_blank" rel="noopener"><code>eccc</code></a><small>Water Survey of Canada Hydrometric Network</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">Q</div>
-          <div class="reg-status">Canada</div>
-        </div>
-        <div class="register-row" data-class="agency" data-compartments="Q,GW">
-          <div class="reg-name"><a href="https://hubeau.eaufrance.fr/" target="_blank" rel="noopener"><code>hubeau</code></a><small>Hub'Eau, France</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">Q · GW</div>
-          <div class="reg-status">France</div>
-        </div>
-        <div class="register-row" data-class="agency" data-compartments="Q">
-          <div class="reg-name"><a href="https://nrfa.ceh.ac.uk/" target="_blank" rel="noopener"><code>nrfa</code></a><small>National River Flow Archive, UK</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">Q</div>
-          <div class="reg-status">United Kingdom</div>
-        </div>
-        <div class="register-row" data-class="agency" data-compartments="SNOW,SM">
-          <div class="reg-name"><a href="https://www.nrcs.usda.gov/programs-initiatives/sswsf-snow-survey-and-water-supply-forecasting-program" target="_blank" rel="noopener"><code>snotel</code></a><small>SNOTEL / SCAN, Air and Water Database</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">SNOW · SM</div>
-          <div class="reg-status">United States (west + AK)</div>
-        </div>
-        <div class="register-row" data-class="agency" data-compartments="P">
-          <div class="reg-name"><a href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily" target="_blank" rel="noopener"><code>ghcnd</code></a><small>GHCN-Daily</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">P</div>
-          <div class="reg-status">Global</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="CC BY 4.0 (Bureau of Meteorology, Australia)">✓</span>
+            <span class="license-label">CC BY 4.0</span>
+          </div>
         </div>
         <div class="register-row" data-class="citizen" data-compartments="P,SNOW">
           <div class="reg-name"><a href="https://www.cocorahs.org/" target="_blank" rel="noopener"><code>cocorahs</code></a><small>Community Collaborative Rain, Hail &amp; Snow Network</small></div>
           <div><span class="badge citizen">Citizen</span></div>
           <div class="reg-compartments">P · SNOW</div>
           <div class="reg-status">US + PR / USVI / Guam</div>
-        </div>
-        <div class="register-row" data-class="agency" data-compartments="Q">
-          <div class="reg-name"><a href="https://grdc.bafg.de/" target="_blank" rel="noopener"><code>grdc</code></a><small>Global Runoff Data Centre</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">Q</div>
-          <div class="reg-status">Global</div>
-        </div>
-        <div class="register-row" data-class="research" data-compartments="SM,P,SNOW">
-          <div class="reg-name"><a href="https://ismn.earth/" target="_blank" rel="noopener"><code>ismn</code></a><small>International Soil Moisture Network</small></div>
-          <div><span class="badge research">Research</span></div>
-          <div class="reg-compartments">SM · P · SNOW</div>
-          <div class="reg-status">Global</div>
-        </div>
-        <div class="register-row" data-class="research" data-compartments="ET">
-          <div class="reg-name"><a href="https://ameriflux.lbl.gov/" target="_blank" rel="noopener"><code>ameriflux</code></a><small>AmeriFlux</small></div>
-          <div><span class="badge research">Research</span></div>
-          <div class="reg-compartments">ET</div>
-          <div class="reg-status">Americas</div>
-        </div>
-        <div class="register-row" data-class="agency" data-compartments="WQ">
-          <div class="reg-name"><a href="https://www.waterqualitydata.us/" target="_blank" rel="noopener"><code>wqp</code></a><small>Water Quality Portal (USGS / EPA / NWQMC)</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">WQ</div>
-          <div class="reg-status">United States</div>
-        </div>
-        <div class="register-row" data-class="research" data-compartments="SW">
-          <div class="reg-name"><a href="https://psmsl.org/" target="_blank" rel="noopener"><code>psmsl</code></a><small>Permanent Service for Mean Sea Level</small></div>
-          <div><span class="badge research">Research</span></div>
-          <div class="reg-compartments">SW</div>
-          <div class="reg-status">Global (coastal)</div>
-        </div>
-        <div class="register-row" data-class="agency" data-compartments="Q,P">
-          <div class="reg-name"><a href="https://www.datos.gov.co/d/hp9r-jxuu" target="_blank" rel="noopener"><code>ideam</code></a><small>IDEAM National Station Catalogue, Colombia</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">Q · P</div>
-          <div class="reg-status">Colombia</div>
-        </div>
-        <div class="register-row" data-class="agency" data-compartments="Q,P,GW">
-          <div class="reg-name"><a href="https://www.waterinfo.be/" target="_blank" rel="noopener"><code>waterinfo</code></a><small>waterinfo.be, VMM (Flanders)</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">Q · P · GW</div>
-          <div class="reg-status">Flanders (Belgium)</div>
-        </div>
-        <div class="register-row" data-class="citizen" data-compartments="WQ,SM,SNOW">
-          <div class="reg-name"><a href="https://www.globe.gov/" target="_blank" rel="noopener"><code>globe</code></a><small>GLOBE Program (citizen science)</small></div>
-          <div><span class="badge citizen">Citizen</span></div>
-          <div class="reg-compartments">WQ · SM · SNOW</div>
-          <div class="reg-status">Global</div>
-        </div>
-        <div class="register-row" data-class="agency" data-compartments="Q">
-          <div class="reg-name"><a href="https://waterlevel.ie/" target="_blank" rel="noopener"><code>opw</code></a><small>waterlevel.ie, Office of Public Works</small></div>
-          <div><span class="badge agency">Agency</span></div>
-          <div class="reg-compartments">Q</div>
-          <div class="reg-status">Ireland</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="CC BY 3.0, CoCoRaHS">✓</span>
+            <span class="license-label">CC BY 3.0</span>
+          </div>
         </div>
         <div class="register-row" data-class="agency" data-compartments="Q,P,WQ,SNOW,SW">
           <div class="reg-name"><a href="https://rest-sit.mop.gob.cl/arcgis/rest/services/DGA/Red_Hidrometrica/MapServer" target="_blank" rel="noopener"><code>dga</code></a><small>Red Hidrométrica Nacional (DGA), Chile</small></div>
           <div><span class="badge agency">Agency</span></div>
           <div class="reg-compartments">Q · P · WQ · SNOW · SW</div>
           <div class="reg-status">Chile</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="No explicit license statement found on the serving portal; treated as open government data, citation to DGA requested.">✓</span>
+            <span class="license-label">Open (unstated)</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="Q">
+          <div class="reg-name"><a href="https://wateroffice.ec.gc.ca/" target="_blank" rel="noopener"><code>eccc</code></a><small>Water Survey of Canada Hydrometric Network</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">Q</div>
+          <div class="reg-status">Canada</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="Open Government Licence - Canada">✓</span>
+            <span class="license-label">Open Government Licence</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="research" data-compartments="GW">
+          <div class="reg-name"><a href="https://un-igrac.org/our-work/activities/global-groundwater-monitoring-network-ggmn/" target="_blank" rel="noopener"><code>ggmn</code></a><small>Global Groundwater Monitoring Network</small></div>
+          <div><span class="badge research">Research</span></div>
+          <div class="reg-compartments">GW</div>
+          <div class="reg-status">Global</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="CC BY-NC-SA 4.0 -- license varies by contributing national authority.">✓</span>
+            <span class="license-label">CC BY-NC-SA 4.0</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="P">
+          <div class="reg-name"><a href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily" target="_blank" rel="noopener"><code>ghcnd</code></a><small>GHCN-Daily</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">P</div>
+          <div class="reg-status">Global</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="Public Domain (NOAA/NCEI, U.S. Government work); citation requested.">✓</span>
+            <span class="license-label">Public domain</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="citizen" data-compartments="WQ,SM,SNOW">
+          <div class="reg-name"><a href="https://www.globe.gov/" target="_blank" rel="noopener"><code>globe</code></a><small>GLOBE Program (citizen science)</small></div>
+          <div><span class="badge citizen">Citizen</span></div>
+          <div class="reg-compartments">WQ · SM · SNOW</div>
+          <div class="reg-status">Global</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="Public -- all GLOBE data are freely available to the public (globe.gov data policy). Attribution requested.">✓</span>
+            <span class="license-label">Public (GLOBE policy)</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="Q">
+          <div class="reg-name"><a href="https://grdc.bafg.de/" target="_blank" rel="noopener"><code>grdc</code></a><small>Global Runoff Data Centre</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">Q</div>
+          <div class="reg-status">Global</div>
+          <div class="reg-license" data-ok="false">
+            <span class="license-mark" title="GRDC Data Sharing Conditions -- discharge series require a signed Declaration of the Data User and prohibit commercial use and redistribution to third parties.">✗</span>
+            <span class="license-label">GRDC Data Sharing Conditions</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="Q,P">
+          <div class="reg-name"><a href="https://www.snirh.gov.br/hidroweb/" target="_blank" rel="noopener"><code>hidroweb</code></a><small>HidroWeb / SNIRH, Brazil</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">Q · P</div>
+          <div class="reg-status">Brazil</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="Reproduction permitted with attribution (ANA/SNIRH).">✓</span>
+            <span class="license-label">Attribution required</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="Q,GW">
+          <div class="reg-name"><a href="https://hubeau.eaufrance.fr/" target="_blank" rel="noopener"><code>hubeau</code></a><small>Hub'Eau, France</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">Q · GW</div>
+          <div class="reg-status">France</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="Etalab Open License 2.0 (Licence Ouverte), France">✓</span>
+            <span class="license-label">Etalab Open Licence 2.0</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="Q,P">
+          <div class="reg-name"><a href="https://www.datos.gov.co/d/hp9r-jxuu" target="_blank" rel="noopener"><code>ideam</code></a><small>IDEAM National Station Catalogue, Colombia</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">Q · P</div>
+          <div class="reg-status">Colombia</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="Datos Abiertos Colombia (datos.gov.co) -- open government data under Ley 1712 de 2014; free reuse with attribution to IDEAM.">✓</span>
+            <span class="license-label">Open government data</span>
+          </div>
         </div>
         <div class="register-row" data-class="agency" data-compartments="Q,P,SW">
           <div class="reg-name"><a href="https://alerta.ina.gob.ar/" target="_blank" rel="noopener"><code>ina</code></a><small>Sistema de Informacion y Alerta Hidrologica (INA), Argentina</small></div>
           <div><span class="badge agency">Agency</span></div>
           <div class="reg-compartments">Q · P · SW</div>
           <div class="reg-status">Argentina</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="No explicit license statement found on the serving portal; treated as open under Argentina's open-data policy, citation to INA requested.">✓</span>
+            <span class="license-label">Open (unstated)</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="research" data-compartments="SM,P,SNOW">
+          <div class="reg-name"><a href="https://ismn.earth/" target="_blank" rel="noopener"><code>ismn</code></a><small>International Soil Moisture Network</small></div>
+          <div><span class="badge research">Research</span></div>
+          <div class="reg-compartments">SM · P · SNOW</div>
+          <div class="reg-status">Global</div>
+          <div class="reg-license" data-ok="false">
+            <span class="license-mark" title="Unspecified for this metadata endpoint. Actual sensor time-series require free registration and ToU acceptance on ismn.earth before download.">✗</span>
+            <span class="license-label">Unspecified (metadata only)</span>
+          </div>
         </div>
         <div class="register-row" data-class="agency" data-compartments="Q,GW,P,WQ">
           <div class="reg-name"><a href="https://www.lawa.org.nz/" target="_blank" rel="noopener"><code>lawa</code></a><small>LAWA Monitoring Site Reference Data, New Zealand</small></div>
           <div><span class="badge agency">Agency</span></div>
           <div class="reg-compartments">Q · GW · P · WQ</div>
           <div class="reg-status">New Zealand (2 of 16 councils)</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="No explicit license statement found on either serving council's endpoint; LAWA's own site states data is freely available with attribution.">✓</span>
+            <span class="license-label">Open (unstated)</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="Q">
+          <div class="reg-name"><a href="https://nrfa.ceh.ac.uk/" target="_blank" rel="noopener"><code>nrfa</code></a><small>National River Flow Archive, UK</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">Q</div>
+          <div class="reg-status">United Kingdom</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="UKCEH NRFA Data Terms and Conditions -- free for commercial and non-commercial use with attribution.">✓</span>
+            <span class="license-label">NRFA Terms (attribution)</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="Q,GW,SW">
+          <div class="reg-name"><a href="https://waterdata.usgs.gov/nwis" target="_blank" rel="noopener"><code>nwis</code></a><small>USGS National Water Information System</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">Q · GW · SW</div>
+          <div class="reg-status">United States</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="Public domain (U.S. Geological Survey)">✓</span>
+            <span class="license-label">Public domain</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="Q">
+          <div class="reg-name"><a href="https://waterlevel.ie/" target="_blank" rel="noopener"><code>opw</code></a><small>waterlevel.ie, Office of Public Works</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">Q</div>
+          <div class="reg-status">Ireland</div>
+          <div class="reg-license" data-ok="mixed">
+            <span class="license-mark" title="CC BY 4.0 (Irish Public Sector Information). Stations outside the republishable ref range (00001-41000) are set non-redistributable per-record.">±</span>
+            <span class="license-label">CC&nbsp;BY&nbsp;4.0 (per-record)</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="research" data-compartments="SW">
+          <div class="reg-name"><a href="https://psmsl.org/" target="_blank" rel="noopener"><code>psmsl</code></a><small>Permanent Service for Mean Sea Level</small></div>
+          <div><span class="badge research">Research</span></div>
+          <div class="reg-compartments">SW</div>
+          <div class="reg-status">Global (coastal)</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="Freely available, no click-through licence and no commercial or redistribution restriction stated; citation requested.">✓</span>
+            <span class="license-label">Freely available</span>
+          </div>
         </div>
         <div class="register-row" data-class="research" data-compartments="Q,P">
           <div class="reg-name"><a href="http://www.hydrosciences.fr/sierem/" target="_blank" rel="noopener"><code>sierem</code></a><small>SIEREM, HydroSciences Montpellier</small></div>
           <div><span class="badge research">Research</span></div>
           <div class="reg-compartments">Q · P</div>
           <div class="reg-status">Africa</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="Open, citation required -- SIEREM / HydroSciences Montpellier; acknowledge SIEREM and the original data producers.">✓</span>
+            <span class="license-label">Open, citation required</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="SNOW,SM">
+          <div class="reg-name"><a href="https://www.nrcs.usda.gov/programs-initiatives/sswsf-snow-survey-and-water-supply-forecasting-program" target="_blank" rel="noopener"><code>snotel</code></a><small>SNOTEL / SCAN, Air and Water Database</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">SNOW · SM</div>
+          <div class="reg-status">United States (west + AK)</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="Public Domain (US Government Work, USDA NRCS)">✓</span>
+            <span class="license-label">Public domain</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="Q,P,GW">
+          <div class="reg-name"><a href="https://www.waterinfo.be/" target="_blank" rel="noopener"><code>waterinfo</code></a><small>waterinfo.be, VMM (Flanders)</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">Q · P · GW</div>
+          <div class="reg-status">Flanders (Belgium)</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="Gratis Open Data Licentie Vlaanderen v1.0 -- non-exclusive worldwide reuse, including commercial, with attribution.">✓</span>
+            <span class="license-label">Gratis Open Data Licentie</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="Q,GW,SW">
+          <div class="reg-name"><a href="https://water.europa.eu/freshwater" target="_blank" rel="noopener"><code>wise</code></a><small>Water Information System for Europe</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">Q · GW · SW</div>
+          <div class="reg-status">Europe</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="ODC-BY (Open Data Commons Attribution License), European Environment Agency (EEA)">✓</span>
+            <span class="license-label">ODC-BY</span>
+          </div>
+        </div>
+        <div class="register-row" data-class="agency" data-compartments="WQ">
+          <div class="reg-name"><a href="https://www.waterqualitydata.us/" target="_blank" rel="noopener"><code>wqp</code></a><small>Water Quality Portal (USGS / EPA / NWQMC)</small></div>
+          <div><span class="badge agency">Agency</span></div>
+          <div class="reg-compartments">WQ</div>
+          <div class="reg-status">United States</div>
+          <div class="reg-license" data-ok="true">
+            <span class="license-mark" title="Federal contributions are public domain; the Portal itself states no restrictions on data use. Citation requested.">✓</span>
+            <span class="license-label">Public domain / no restriction</span>
+          </div>
         </div>
       </div>
       <p class="register-empty" id="register-empty" hidden>No sources match the current filters.</p>
@@ -401,6 +498,62 @@ stations = get_stations(
         });
         if (empty) empty.hidden = visibleCount > 0;
       }
+
+      // Sortable columns, alphabetical by source name by default.
+      var sortHeaders = Array.prototype.slice.call(table.querySelectorAll('.th-sort'));
+      var sortState = { key: 'name', dir: 'asc' };
+
+      function cellValue(row, key) {
+        switch (key) {
+          case 'name':
+            return row.querySelector('.reg-name code').textContent.trim().toLowerCase();
+          case 'class':
+            return row.dataset.class;
+          case 'compartments':
+            return row.dataset.compartments;
+          case 'status':
+            return row.querySelector('.reg-status').textContent.trim().toLowerCase();
+          case 'license':
+            return row.querySelector('.license-label').textContent.trim().toLowerCase();
+          default:
+            return '';
+        }
+      }
+
+      function applySort() {
+        rows.sort(function (a, b) {
+          var va = cellValue(a, sortState.key);
+          var vb = cellValue(b, sortState.key);
+          var cmp = va < vb ? -1 : va > vb ? 1 : 0;
+          return sortState.dir === 'asc' ? cmp : -cmp;
+        });
+        rows.forEach(function (row) { table.appendChild(row); });
+        sortHeaders.forEach(function (th) {
+          var isActive = th.dataset.sortKey === sortState.key;
+          th.classList.toggle('sort-active', isActive);
+          th.setAttribute('aria-sort', isActive ? (sortState.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+          if (isActive) {
+            th.dataset.sortDir = sortState.dir;
+          } else {
+            delete th.dataset.sortDir;
+          }
+        });
+      }
+
+      sortHeaders.forEach(function (th) {
+        th.addEventListener('click', function () {
+          var key = th.dataset.sortKey;
+          if (sortState.key === key) {
+            sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+          } else {
+            sortState.key = key;
+            sortState.dir = 'asc';
+          }
+          applySort();
+        });
+      });
+
+      applySort();
     })();
   </script>
 </body>
