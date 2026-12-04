@@ -330,3 +330,92 @@ def test_fetch_stations_where_clause_matches_lawa_compartment(
 
     where = dict(akl_route.calls[0].request.url.params)["where"]
     assert where == "SWQuality='Yes' OR RWQuality='Yes' OR LWQuality='Yes'"
+
+
+def test_fetch_stations_reads_elevation_and_catchment_area(
+    mocked_api: respx.MockRouter, register_entries
+):
+    mocked_api.get(_AKL_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "features": [
+                    {
+                        "attributes": {
+                            "SiteID": "Patumahoe", "Elevation": 42.5, "CatchmentArea": 123.4,
+                        },
+                        "geometry": {"x": 174.8, "y": -36.9},
+                    }
+                ]
+            },
+        )
+    )
+    mocked_api.get(_CAN_URL).mock(return_value=httpx.Response(200, json={"features": []}))
+
+    frame = ArcGisFeatureServerAdapter(register_entries["lawa"]).fetch_stations(compartment="Q")
+
+    row = frame.iloc[0]
+    assert row["elevation_m"] == 42.5
+    assert row["catchment_area_km2"] == 123.4
+
+
+def test_fetch_stations_first_obs_uses_per_compartment_field(
+    mocked_api: respx.MockRouter, register_entries
+):
+    mocked_api.get(_AKL_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "features": [
+                    {
+                        "attributes": {
+                            "SiteID": "Patumahoe",
+                            # Esri JSON Date fields are epoch ms, confirmed
+                            # live -- 2001-05-01 / 1999-01-01 respectively.
+                            "SWQuantityStart": 988675200000,
+                            "GWLevelStart": 915148800000,
+                        },
+                        "geometry": {"x": 174.8, "y": -36.9},
+                    }
+                ]
+            },
+        )
+    )
+    mocked_api.get(_CAN_URL).mock(return_value=httpx.Response(200, json={"features": []}))
+
+    frame = ArcGisFeatureServerAdapter(register_entries["lawa"]).fetch_stations(compartment="Q")
+
+    # Q maps to SWQuantityStart, not GW's GWLevelStart.
+    assert str(frame.iloc[0]["first_obs"].date()) == "2001-05-01"
+
+
+def test_fetch_stations_wq_first_obs_takes_earliest_of_three_fields(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Confirmed live on Canterbury: a handful of real sites flag more than
+    # one WQ quality domain -- the earliest non-null start date wins.
+    mocked_api.get(_AKL_URL).mock(return_value=httpx.Response(200, json={"features": []}))
+    mocked_api.get(_CAN_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "features": [
+                    {
+                        "attributes": {
+                            "SiteID": "217810",
+                            # Esri JSON Date fields are epoch ms, confirmed
+                            # live -- 2010-01-01 / 2005-06-15 respectively.
+                            "SWQualityStart": 1262304000000,
+                            "RWQualityStart": 1118793600000,
+                            "LWQualityStart": None,
+                        },
+                        "geometry": {"x": 171.8, "y": -42.8},
+                    }
+                ]
+            },
+        )
+    )
+
+    frame = ArcGisFeatureServerAdapter(register_entries["lawa"]).fetch_stations(compartment="WQ")
+
+    assert str(frame.iloc[0]["first_obs"].date()) == "2005-06-15"

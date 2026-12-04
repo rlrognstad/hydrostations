@@ -150,6 +150,18 @@ class ArcGisConfig(BaseModel):
     catchment_area_field: str | None = None
     first_obs_field: str | None = None
     last_obs_field: str | None = None
+    # Optional override of first_obs_field for sources where "when did
+    # monitoring start" genuinely depends on which compartment you're
+    # asking about -- confirmed live on LAWA: `where_by_compartment`'s
+    # own Q/GW/P flags each have their own *Start date field
+    # (SWQuantityStart/GWLevelStart/RainfallStart), and because WQ's own
+    # where-clause is an OR across three quality domains
+    # (SWQuality/RWQuality/LWQuality), a compartment can map to a list
+    # of fields instead of one -- the earliest non-null date among them
+    # is used (a small number of real sites, confirmed live, flag more
+    # than one WQ domain and would otherwise need to pick arbitrarily).
+    # Falls back to first_obs_field for any compartment not listed here.
+    first_obs_field_by_compartment: dict[str, str | list[str]] | None = None
     # Esri JSON's own date convention (confirmed on Chile's DGA deployment)
     # is epoch milliseconds, not ISO-8601 -- set when first/last_obs_field
     # need that conversion instead of schema.parse_timestamp's ISO parsing.

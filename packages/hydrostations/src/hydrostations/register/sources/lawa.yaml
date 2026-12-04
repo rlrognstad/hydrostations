@@ -49,11 +49,15 @@ notes: >
   157) -> GW, `Rainfall='Yes'` (86 + 80 = 166) -> P,
   `SWQuality='Yes' OR RWQuality='Yes' OR LWQuality='Yes'` (48 + 367 =
   415) -> WQ. `Macro`/`AirQuality` (biological/air monitoring, not a
-  compartment this register tracks) are not mapped. `Elevation` and the
-  per-flag `...Start` date fields exist but aren't wired to
-  elevation_m/first_obs/last_obs yet -- each compartment's own start
-  date would need its own first_obs_field, one layer of indirection this
-  register doesn't have; left null for now, real data worth a follow-up.
+  compartment this register tracks) are not mapped. `Elevation` and
+  `CatchmentArea` (both confirmed live on both councils, same field
+  names) feed `elevation_m`/`catchment_area_km2` directly. Each
+  compartment's own `*Start` date field now feeds `first_obs` via
+  `arcgis.first_obs_field_by_compartment` -- WQ maps to a list of all
+  three quality-domain start fields (earliest non-null wins; confirmed
+  live, a handful of Canterbury sites flag more than one domain). No
+  `*End` field exists on this layer for any compartment, so `last_obs`
+  stays null.
 
   No field is a clean human-readable name on every council: Auckland's
   `SiteID` really is a place name ("Patumahoe"), but Canterbury's is a
@@ -69,13 +73,38 @@ notes: >
 arcgis:
   page_size: 1000
   output_format: json
+  # Esri JSON's Date fields are epoch milliseconds, confirmed live on
+  # SWQuantityStart et al. -- same reasoning as DGA's dates_are_epoch_ms,
+  # just not triggered until first_obs_field_by_compartment started
+  # reading actual Date-typed fields on this layer.
+  dates_are_epoch_ms: true
   extra_endpoints:
     - https://gis.ecan.govt.nz/arcgis/rest/services/emar/MapServer/1/query
   id_field: SiteID
   name_field: SiteID
-  out_fields: [SiteID, CouncilSiteID, LawaSiteID, Region, Agency]
+  out_fields:
+    - SiteID
+    - CouncilSiteID
+    - LawaSiteID
+    - Region
+    - Agency
+    - Elevation
+    - CatchmentArea
+    - SWQuantityStart
+    - GWLevelStart
+    - RainfallStart
+    - SWQualityStart
+    - RWQualityStart
+    - LWQualityStart
   where_by_compartment:
     Q: "SWQuantity='Yes'"
     GW: "GWLevel='Yes'"
     P: "Rainfall='Yes'"
     WQ: "SWQuality='Yes' OR RWQuality='Yes' OR LWQuality='Yes'"
+  elevation_field: Elevation
+  catchment_area_field: CatchmentArea
+  first_obs_field_by_compartment:
+    Q: SWQuantityStart
+    GW: GWLevelStart
+    P: RainfallStart
+    WQ: [SWQualityStart, RWQualityStart, LWQualityStart]
