@@ -152,6 +152,26 @@ def test_fetch_stations_skips_null_geometry(mocked_api: respx.MockRouter, regist
     assert list(frame["source_id"]) == ["1"]
 
 
+def test_fetch_stations_folds_bbox_into_cql_filter(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Confirmed live: GeoServer rejects a request carrying both a plain
+    # `bbox` param and `CQL_FILTER` at once ("mutually exclusive") -- a
+    # bbox query against a cql_filter'd collection must fold the box
+    # into the filter itself instead.
+    route = mocked_api.get(_INA_URL).mock(return_value=httpx.Response(200, json={"features": []}))
+
+    WfsAdapter(register_entries["ina"]).fetch_stations(
+        bbox=BBox(min_lon=-74.0, min_lat=-55.1, max_lon=-53.6, max_lat=-21.8), compartment="Q"
+    )
+
+    params = dict(route.calls[0].request.url.params)
+    assert "bbox" not in params
+    assert params["CQL_FILTER"] == (
+        "(tipo='H' OR tipo='A') AND BBOX(geom,-74.0,-55.1,-53.6,-21.8,'EPSG:4326')"
+    )
+
+
 def test_fetch_stations_tipo_a_counts_toward_both_q_and_p(
     mocked_api: respx.MockRouter, register_entries
 ):
@@ -232,6 +252,28 @@ def test_fetch_stations_q_filters_catalogo_and_reads_catchment_area(
     assert row["catchment_area_km2"] == 123.4
 
 
+def test_fetch_stations_folds_bbox_into_cql_filter_with_dinagua_geometry_field(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Same gotcha as INA, different deployment -- DINAGUA's geometry
+    # property is `the_geom`, not `geom`, confirmed live via
+    # DescribeFeatureType; the fold must use the right one per entry.
+    route = mocked_api.get(_DINAGUA_URL).mock(
+        return_value=httpx.Response(200, json={"features": []})
+    )
+
+    WfsAdapter(register_entries["dinagua"]).fetch_stations(
+        bbox=BBox(min_lon=-58.5, min_lat=-35.0, max_lon=-53.0, max_lat=-30.0), compartment="Q"
+    )
+
+    params = dict(route.calls[0].request.url.params)
+    assert "bbox" not in params
+    assert params["CQL_FILTER"] == (
+        "(Tipo LIKE 'Hidrométrica%' OR Tipo LIKE 'Limnimétrica%') "
+        "AND BBOX(the_geom,-58.5,-35.0,-53.0,-30.0,'EPSG:4326')"
+    )
+
+
 def test_fetch_stations_gw_merges_two_collections(
     mocked_api: respx.MockRouter, register_entries
 ):
@@ -256,3 +298,29 @@ def test_fetch_stations_gw_merges_two_collections(
     # The well's year-3000 "still active" sentinel must null out, not crash.
     well_row = frame[frame["source_id"] == "2"].iloc[0]
     assert str(well_row["last_obs"]) == "NaT"
+
+
+def test_fetch_stations_gw_bbox_differs_by_sub_collection(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # GW's two sub-collections need opposite bbox handling: Catalogo has
+    # a cql_filter (fold the box into CQL_FILTER), Pozos doesn't (plain
+    # bbox param, no conflict to begin with).
+    route = mocked_api.get(_DINAGUA_URL)
+    route.side_effect = [
+        httpx.Response(200, json={"features": []}),
+        httpx.Response(200, json={"features": []}),
+    ]
+
+    WfsAdapter(register_entries["dinagua"]).fetch_stations(
+        bbox=BBox(min_lon=-58.5, min_lat=-35.0, max_lon=-53.0, max_lat=-30.0), compartment="GW"
+    )
+
+    first_params = dict(route.calls[0].request.url.params)
+    second_params = dict(route.calls[1].request.url.params)
+    assert "bbox" not in first_params
+    assert first_params["CQL_FILTER"] == (
+        "(Tipo LIKE 'Piezom%') AND BBOX(the_geom,-58.5,-35.0,-53.0,-30.0,'EPSG:4326')"
+    )
+    assert "CQL_FILTER" not in second_params
+    assert second_params["bbox"] == "-58.5,-35.0,-53.0,-30.0,EPSG:4326"

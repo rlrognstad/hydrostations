@@ -51,6 +51,14 @@ notes: >
   coverage bbox's client-side filtering like every other source. No
   period-of-record field on this layer -- first_obs/last_obs null, as
   for BoM/WISE/WQP.
+
+  Real bug, found live via get_stations(bbox=..., source=None) (no
+  existing test exercised a bbox query against a cql_filter'd
+  collection): GeoServer rejects a request carrying both a native
+  `bbox` param and `CQL_FILTER` at once. Fixed in the wfs adapter by
+  folding the box into the CQL filter itself via `BBOX(geom, ...)`;
+  `wfs.geometry_field: geom` (confirmed live via DescribeFeatureType)
+  is what that fix needs from this entry.
 wfs:
   version: "2.0.0"
   page_size: 1000
@@ -61,16 +69,19 @@ wfs:
       id_field: sitecode
       name_field: nombre
       cql_filter: "tipo='H' OR tipo='A'"
+      geometry_field: geom
       variable_field: tipo
     P:
       type_name: public2:estaciones_view
       id_field: sitecode
       name_field: nombre
       cql_filter: "tipo IN ('P','M','A')"
+      geometry_field: geom
       variable_field: tipo
     SW:
       type_name: public2:estaciones_view
       id_field: sitecode
       name_field: nombre
       cql_filter: "tipo='E'"
+      geometry_field: geom
       variable_field: tipo

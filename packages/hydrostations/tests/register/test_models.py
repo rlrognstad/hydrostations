@@ -65,6 +65,23 @@ def test_arcgis_entry_discriminates_correctly():
     assert entry.arcgis.page_size == 1000  # default
 
 
+def test_wfs_collection_requires_geometry_field_alongside_cql_filter():
+    payload = _base(
+        protocol="wfs",
+        wfs={
+            "collections": {
+                "Q": {
+                    "type_name": "test:layer",
+                    "cql_filter": "tipo='H'",
+                    # geometry_field deliberately omitted
+                }
+            }
+        },
+    )
+    with pytest.raises(ValidationError, match="geometry_field"):
+        SourceEntryAdapter.validate_python(payload)
+
+
 def test_unknown_compartment_rejected():
     with pytest.raises(ValidationError, match="unknown compartment"):
         SourceEntryAdapter.validate_python(_base(compartments=["NOTREAL"]))

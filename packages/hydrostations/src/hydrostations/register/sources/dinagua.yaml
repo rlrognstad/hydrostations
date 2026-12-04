@@ -57,6 +57,17 @@ notes: >
   `V_Catalogo_publica` also carries a real catchment area (`Area (km2)`)
   -- new `wfs.catchment_area_km2_field` added for it; `V_Pozos_publica`
   has no equivalent (wells don't have a catchment).
+
+  Fourth real gotcha, found live via get_stations(bbox=..., source=None)
+  (no existing test exercised a bbox query against a cql_filter'd
+  collection): GeoServer rejects a request carrying both a native
+  `bbox` param and `CQL_FILTER` at once -- `"bbox and cql_filter both
+  specified but are mutually exclusive"`. Fixed in the wfs adapter by
+  folding the box into the CQL filter itself via `BBOX(the_geom, ...)`;
+  `wfs.geometry_field: the_geom` (confirmed live via DescribeFeatureType
+  on `V_Catalogo_publica`) is what that fix needs from this entry.
+  `V_Pozos_publica` has no `cql_filter` at all, so needs no
+  `geometry_field` -- its plain `bbox` param was never in conflict.
 wfs:
   version: "2.0.0"
   page_size: 1000
@@ -69,6 +80,7 @@ wfs:
       start_field: Inicio
       end_field: Fin
       cql_filter: "Tipo LIKE 'Hidrométrica%' OR Tipo LIKE 'Limnimétrica%'"
+      geometry_field: the_geom
       catchment_area_km2_field: "Area (km2)"
     GW:
       - type_name: dinagua:V_Catalogo_publica
@@ -77,6 +89,7 @@ wfs:
         start_field: Inicio
         end_field: Fin
         cql_filter: "Tipo LIKE 'Piezom%'"
+        geometry_field: the_geom
         catchment_area_km2_field: "Area (km2)"
       - type_name: dinagua:V_Pozos_publica
         id_field: id
