@@ -58,6 +58,18 @@ one server serving every region -- the same query (`where`/`outFields`/
 paging) is issued against the primary `endpoint` and then each URL in
 `extra_endpoints` in turn, concatenating results. HidroWeb/DGA leave it
 empty and are unaffected.
+
+`first_obs_field_by_compartment` is LAWA's fourth addition, wiring up
+what used to be a documented gap: its `where_by_compartment` flags
+(SWQuantity/GWLevel/Rainfall/...) each have their own `*Start` date
+field, so one flat `first_obs_field` for the whole source can't work --
+confirmed live, different compartments start on different dates at the
+same site. WQ's own where-clause ORs three quality domains together
+(SWQuality/RWQuality/LWQuality), so it maps to a *list* of fields
+instead of one; the earliest non-null date among them is used (a small
+number of real Canterbury sites, confirmed live, flag more than one
+domain). Falls back to `first_obs_field` for any compartment not
+listed, so DGA/HidroWeb (one field for the whole source) are unaffected.
 """
 
 from __future__ import annotations
@@ -181,13 +193,24 @@ class ArcGisFeatureServerAdapter(SourceAdapter):
             "variables": [variable] if variable else [],
             "elevation_m": self._to_float(props.get(cfg.elevation_field)),
             "catchment_area_km2": self._to_float(props.get(cfg.catchment_area_field)),
-            "first_obs": self._parse_date(props.get(cfg.first_obs_field)),
+            "first_obs": self._resolve_first_obs(props, compartment),
             "last_obs": self._parse_date(props.get(cfg.last_obs_field)),
             "wsi": None,
             "license": self.license,
             "redistribution_ok": self.redistribution_ok,
             "raw": props,
         }
+
+    def _resolve_first_obs(self, props: dict, compartment: str) -> pd.Timestamp | None:
+        cfg = self.entry.arcgis
+        per_compartment = cfg.first_obs_field_by_compartment or {}
+        fields = per_compartment.get(compartment, cfg.first_obs_field)
+        if fields is None:
+            return None
+        if isinstance(fields, str):
+            fields = [fields]
+        dates = [d for f in fields if (d := self._parse_date(props.get(f))) is not None]
+        return min(dates) if dates else None
 
     @staticmethod
     def _to_float(value: object) -> float | None:
