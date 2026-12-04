@@ -52,6 +52,7 @@ def test_load_entries_reads_real_production_register():
         "insivumeh",
         "dhm_np",
         "nea",
+        "rwb",
     }
 
 

@@ -32,6 +32,7 @@ from hydrostations.adapters.bulk.nea import NeaAdapter
 from hydrostations.adapters.bulk.nrfa import NrfaAdapter
 from hydrostations.adapters.bulk.opw import OpwAdapter
 from hydrostations.adapters.bulk.psmsl import PsmslAdapter
+from hydrostations.adapters.bulk.rwb import RwbAdapter
 from hydrostations.adapters.bulk.sierem import SieremAdapter
 from hydrostations.adapters.bulk.snotel import SnotelAdapter
 from hydrostations.adapters.protocols.arcgis import ArcGisFeatureServerAdapter
@@ -72,6 +73,7 @@ _ADAPTER_CLASSES: dict[str, type[SourceAdapter]] = {
     "dhm_np_hydrology": DhmNpAdapter,
     "insivumeh_mixed": InsivumehAdapter,
     "nea_rainfall": NeaAdapter,
+    "rwb_waterportal": RwbAdapter,
 }
 
 

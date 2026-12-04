@@ -467,6 +467,25 @@ class NeaEntry(SourceEntryBase):
     protocol: Literal["nea_rainfall"]
 
 
+class RwbConfig(BaseModel):
+    # The water portal's two real-time dashboard pages (Drupal, server-
+    # rendered) each embed one radio-button input per station, whose
+    # `value` is the station's AQUARIUS time-series identifier
+    # (`{Parameter}.{Label}@{Identifier}@{UniqueId}`, confirmed live) --
+    # no separate catalogue/station-list endpoint exists.
+    station_list_url_by_compartment: dict[str, str]
+    # The Drupal AJAX proxy to AQUARIUS Time-Series -- `{series_id}` is
+    # one of the identifiers scraped above. Returns both full station
+    # metadata (real lat/lon/elevation, confirmed live) and recent
+    # readings in one call, so no second per-station request is needed.
+    detail_url_template: str
+
+
+class RwbEntry(SourceEntryBase):
+    protocol: Literal["rwb_waterportal"]
+    rwb: RwbConfig
+
+
 SourceEntry = Annotated[
     KiwisEntry
     | WfsEntry
@@ -491,7 +510,8 @@ SourceEntry = Annotated[
     | DmhEntry
     | InsivumehEntry
     | DhmNpEntry
-    | NeaEntry,
+    | NeaEntry
+    | RwbEntry,
     Field(discriminator="protocol"),
 ]
 SourceEntryAdapter: TypeAdapter[SourceEntry] = TypeAdapter(SourceEntry)
