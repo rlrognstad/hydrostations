@@ -609,6 +609,22 @@ HTML_TEMPLATE = """<title>hydrostations network coverage</title>
     const swatch = '<span class="' + swatchClass + '" style="background: var(--global-wash);"></span>';
     legend.appendChild(legendRow(net, swatch, net.network + ' (global)', net.compartments.join(', ')));
   }}
+
+  // Tell an embedding parent page our real content height, so a fixed-
+  // height iframe (the landing page's) can size itself to fit without an
+  // inner scrollbar -- this legend keeps growing as networks are added,
+  // so a hardcoded iframe height would need re-tuning by hand forever
+  // otherwise. Harmless (and ignored) when not embedded.
+  function reportHeight() {{
+    parent.postMessage(
+      {{type: 'hydrostations-viz-height', height: document.documentElement.scrollHeight}},
+      '*'
+    );
+  }}
+  window.addEventListener('resize', reportHeight);
+  window.addEventListener('load', reportHeight);
+  reportHeight();
+  setTimeout(reportHeight, 300); // after web-font swap reflow, if any
 }})();
 </script>
 """

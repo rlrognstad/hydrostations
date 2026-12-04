@@ -666,7 +666,10 @@ section.on-paper .section-head p {
 }
 
 .viz-frame-coverage {
-  height: 820px;
+  /* Fallback for no-JS; the embed reports its real height via
+     postMessage once loaded (see index.html) and overrides this so the
+     map's own legend never needs an inner scrollbar. */
+  height: 950px;
 }
 
 .viz-frame-crosswalk {
