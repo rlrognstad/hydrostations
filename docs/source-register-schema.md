@@ -7,7 +7,7 @@ This documents the *input* schema — how a source is declared in
 
 One YAML file = one source. Every file is validated at load time against the
 pydantic models in `hydrostations.register.models`, discriminated by its
-`protocol` field into one of nineteen entry types. `protocol` picks both the
+`protocol` field into one of twenty entry types. `protocol` picks both the
 adapter class that serves the source (`register/loader.py`'s
 `_ADAPTER_CLASSES`) and the shape of that entry's protocol-specific config
 block.
@@ -31,12 +31,12 @@ block.
 | `skip_out_of_coverage` | `bool` | no (`false`) | Opt-in: skip fetching entirely when the query bbox can't intersect `coverage`. Only NWIS sets this, to dodge its own bbox-size API limit — coverage boxes are coarse, so this isn't applied by default. |
 | `notes` | `str \| None` | no | Free text — real findings from live investigation belong here, not just aspirational docs. |
 
-## The nineteen entry types
+## The twenty entry types
 
 Every entry type adds one `Literal["..."]` protocol tag and, except for
 `AmerifluxEntry` and `WqpEntry`, one nested config block carrying whatever
-that protocol actually needs (`SieremEntry`'s and `PsmslEntry`'s blocks
-are fully defaulted, so optional in YAML). Grouped by adapter family (mirrors
+that protocol actually needs (`SieremEntry`'s, `PsmslEntry`'s, and
+`OpwEntry`'s blocks are fully defaulted, so optional in YAML). Grouped by adapter family (mirrors
 `hydrostations/adapters/{protocols,bespoke,bulk}/`):
 
 ```mermaid
@@ -55,6 +55,7 @@ classDiagram
     SourceEntryBase <|-- OgcFeaturesEntry
     SourceEntryBase <|-- SocrataEntry
     SourceEntryBase <|-- GlobeEntry
+    SourceEntryBase <|-- OpwEntry
     SourceEntryBase <|-- NwisEntry
     SourceEntryBase <|-- WiseEntry
     SourceEntryBase <|-- HubeauEntry
@@ -75,6 +76,7 @@ classDiagram
     OgcFeaturesEntry --> OgcFeaturesConfig : ogc_features
     SocrataEntry --> SocrataConfig : socrata
     GlobeEntry --> GlobeConfig : globe
+    OpwEntry --> OpwConfig : opw
     NwisEntry --> NwisConfig : nwis
     WiseEntry --> WiseConfig : wise
     HubeauEntry --> HubeauConfig : hubeau
@@ -92,6 +94,7 @@ classDiagram
     class OgcFeaturesEntry { protocol: "ogc_features" }
     class SocrataEntry { protocol: "socrata" }
     class GlobeEntry { protocol: "globe_api" }
+    class OpwEntry { protocol: "opw_waterlevel" }
     class NwisEntry { protocol: "nwis_rdb" }
     class WiseEntry { protocol: "wise_discodata" }
     class HubeauEntry { protocol: "hubeau" }
@@ -206,6 +209,8 @@ params), filter client-side via `BulkFileAdapter._filter_by_bbox()`.
 **`AmerifluxEntry`** (`protocol: ameriflux_bulk`) — no config block (nothing protocol-specific to declare). Real user: **ameriflux**. First `ET` source; also the first adapter whose `license`/`redistribution_ok` vary per-record (a real CC BY 4.0 vs. "Legacy" data-policy split across its own site list) rather than copying the register entry's value onto every row.
 
 **`PsmslEntry`** (`protocol: psmsl_filelist`) — the Permanent Service for Mean Sea Level's per-dataset `filelist.txt` (semicolon-separated station list, anonymous HTTP). Real user: **psmsl**. `psmsl.filelist_path`: `str`, defaults to `met.monthly.data/filelist.txt` (PSMSL's full Metric holdings); set it to `rlr.monthly.data/filelist.txt` for the QC'd RLR subset. The whole block is optional since every field is defaulted. First global `SW` source (coastal tide gauges) — distinct from NWIS's inland-lake/reservoir `SW`.
+
+**`OpwEntry`** (`protocol: opw_waterlevel`) — Ireland's waterlevel.ie: two pre-generated GeoJSON endpoints (a station catalogue and a latest-readings feed, joined client-side for `last_obs`), no query params. Real user: **opw**. `opw.redistribution_ref_max`: `int` (`41000`) — the register entry's own `redistribution_ok` is the default, but a handful of real stations with a ref outside `1..redistribution_ref_max` get `False` per-record, same pattern as `AmerifluxEntry`. The whole block is optional since the one field is defaulted. First Irish source.
 
 ## Worked example
 

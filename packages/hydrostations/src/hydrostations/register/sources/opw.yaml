@@ -1,0 +1,42 @@
+source_id: opw
+name: waterlevel.ie (OPW Hydrometric Network)
+operator: Office of Public Works (OPW), Ireland
+source_class: agency
+protocol: opw_waterlevel
+endpoint: https://waterlevel.ie
+license: >-
+  CC BY 4.0 -- "Contains Irish Public Sector Information licensed under a
+  Creative Commons Attribution 4.0 International (CC BY 4.0) licence
+  (source http://waterlevel.ie - provided by the Office of Public
+  Works.)" Per OPW's own API terms, only station refs 00001-41000 are
+  cleared for republication; redistribution_ok is set per-record on that
+  basis (see notes), not copied uniformly from this field.
+redistribution_ok: true
+compartments: [Q]
+coverage:
+  - [-10.7, 51.3, -5.8, 55.5]  # Republic of Ireland
+notes: >
+  First Irish source; NRFA (register's other UK/Ireland-area source)
+  covers Great Britain only. Confirmed live and documented at
+  waterlevel.ie/page/api/: two pre-generated, anonymous GeoJSON endpoints,
+  no auth, no query parameters, no server-side spatial filter.
+
+  `geojson/` is the real station catalogue -- `ref` (station number) and
+  `name`, Point geometry. 468 stations confirmed live, lat/lon always
+  present, no duplicates. `geojson/latest/` is the most recent reading
+  per *sensor* (level, OD-datum level, temperature, battery voltage --
+  sensor numbering is per-station, not a fixed global code; 2,043 rows /
+  468 stations live), joined on station ref to get `last_obs` (max
+  reading datetime) and the sensor-code list for `variables`.
+  `first_obs` is unavailable from either endpoint (full period-of-record
+  needs the separate hydro-data site, not fetched here) and left null.
+
+  The whole network is water level on rivers/lakes -- Q only, no separate
+  rainfall stations. Per OPW's documented API terms, only station refs
+  00001-41000 are cleared for republication; 4 real stations confirmed
+  live outside that range (Headford OPW 83001, Listowel Bridge 93002,
+  Crossmolina Temp 94119, Ovens Bridge RB 99103 -- internal/third-party
+  gauges) get `redistribution_ok: False` per-record, same pattern as
+  AmeriFlux's CC BY 4.0 / Legacy split. API terms also ask for no more
+  than one bulk fetch every 15 minutes -- not enforced by this adapter,
+  a caller's own responsibility.

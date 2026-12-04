@@ -26,6 +26,7 @@ from hydrostations.adapters.bulk.ghcnd import GhcndAdapter
 from hydrostations.adapters.bulk.grdc import GrdcAdapter
 from hydrostations.adapters.bulk.ismn import IsmnAdapter
 from hydrostations.adapters.bulk.nrfa import NrfaAdapter
+from hydrostations.adapters.bulk.opw import OpwAdapter
 from hydrostations.adapters.bulk.psmsl import PsmslAdapter
 from hydrostations.adapters.bulk.sierem import SieremAdapter
 from hydrostations.adapters.bulk.snotel import SnotelAdapter
@@ -62,6 +63,7 @@ _ADAPTER_CLASSES: dict[str, type[SourceAdapter]] = {
     "wqp_station": WqpAdapter,
     "psmsl_filelist": PsmslAdapter,
     "globe_api": GlobeAdapter,
+    "opw_waterlevel": OpwAdapter,
 }
 
 
