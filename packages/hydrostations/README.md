@@ -134,6 +134,35 @@ The two packages don't depend on each other -- `hydrostations` stays free of
 `hydrocrosswalk`'s heavier geospatial dependencies, and `assign_crosswalk()`
 works on any GeoDataFrame of points, not just this package's output.
 
+## Adding a source
+
+New sources are very welcome — a PR adding one `register/sources/*.yaml`
+file (plus an adapter test) is the single most useful contribution this
+project can get. Start from
+[`docs/new-source-template.yaml`](../../docs/new-source-template.yaml), a
+blank, heavily-commented copy of every field an entry needs.
+
+1. **Verify live first.** Find the real API/export your source's own
+   public map or dashboard actually calls — confirmed live, not guessed
+   from a vendor's generic docs page. Nearly every source already in
+   this register has at least one real finding in its own `notes` field
+   that contradicted an initial assumption; that's the norm here, not
+   the exception.
+2. **Reuse a protocol if you can.** If the source speaks KiWIS, WFS,
+   ArcGIS Feature Server, OGC API-Features, or Socrata, it's a new YAML
+   file only — no Python code. See
+   [`docs/source-register-schema.md`](../../docs/source-register-schema.md)
+   for exactly what each protocol's config block needs, and a full
+   worked example.
+3. **New protocol?** Add an `Entry`/`Config` pair to
+   `register/models.py`, write the adapter class under
+   `adapters/{protocols,bespoke,bulk}/`, and register it in
+   `loader.py`'s `_ADAPTER_CLASSES` — same doc walks through this too.
+
+Either way, a new entry needs its own adapter test
+(`tests/adapters/.../test_<source>.py`), and `uv run pytest` plus
+`uv run ruff check .` should both stay clean before opening a PR.
+
 ## Development
 
 This project uses [uv](https://docs.astral.sh/uv/) for environment and
