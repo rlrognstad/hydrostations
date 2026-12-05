@@ -1,0 +1,92 @@
+# Blank template for a new hydrostations source.
+#
+# Copy this file to
+# packages/hydrostations/src/hydrostations/register/sources/<source_id>.yaml
+# and fill it in. See docs/source-register-schema.md for the full field
+# reference, the list of existing protocols, and a complete worked
+# example (ECCC) -- and packages/hydrostations/README.md's "Adding a
+# source" section for the overall workflow.
+#
+# Before filling in any of this: find the real API/export your source's
+# own public map or dashboard actually calls (browser devtools' network
+# tab, or grep the page's rendered HTML/JS for AJAX endpoints) --
+# confirmed live, not guessed from a vendor's generic docs page. Nearly
+# every source already in this register has at least one real finding
+# in its own `notes` field that contradicted an initial assumption;
+# that's the norm here, not the exception.
+
+# The register key -- becomes Station.source. Lowercase, short, usually
+# an acronym (e.g. "bom", "dga"). Must be unique across the register.
+source_id: ""
+
+# Human-readable name of the source/network.
+name: ""
+
+# Who actually runs it, e.g. "Australian Bureau of Meteorology".
+operator: ""
+
+# One of: agency (official hydrological/met service) / research
+# (academic compilation or observatory) / citizen (volunteer network).
+# No default on purpose -- guessing wrong here is worse than being
+# forced to decide.
+source_class: ""
+
+# Base URL the adapter builds requests against.
+endpoint: ""
+
+# Which compartments this source reports -- any of:
+# Q (streamflow) GW (groundwater) P (precipitation) SM (soil moisture)
+# ET (evapotranspiration) SW (surface water: lakes/reservoirs/coastal)
+# SNOW WQ (water quality)
+compartments: []
+
+# Free text. "Unspecified" is a real, valid value here -- not a
+# placeholder to come back and fill in later -- if you looked and found
+# no explicit statement, say so and record where you looked.
+license: ""
+
+# Whether raw records from this source may be redistributed. Defaults
+# to true if omitted -- set false if the license says otherwise (see
+# GRDC's entry for the real precedent: discharge series require a signed
+# Declaration of the Data User, so only its anonymously-fetchable
+# station catalogue is in this register at all).
+redistribution_ok: true
+
+# Coarse, hand-declared bounding box(es) -- [min_lon, min_lat, max_lon,
+# max_lat] in WGS84 degrees. Not derived from live data; used to answer
+# "what might cover this area" (hydrostations.lookup_coverage()) and to
+# client-side-filter sources with no server-side spatial query. A source
+# can declare more than one box (e.g. a country with island territories).
+coverage:
+  - [0.0, 0.0, 0.0, 0.0]
+
+# Real findings from live investigation belong here -- how you found
+# it, what the real endpoint/shape turned out to be, any dead ends you
+# ruled out and why, any data-quality quirks confirmed live (null
+# coordinates, sentinel dates, duplicate ids, etc.). Not aspirational
+# documentation -- what's actually true, confirmed against the live
+# source, as of when you wrote it.
+notes: >
+
+
+# ---------------------------------------------------------------------
+# Protocol-specific config block goes here. The key is the protocol
+# name and it holds whatever that protocol's adapter needs -- see
+# docs/source-register-schema.md for the full list (kiwis, wfs,
+# arcgis_feature_server, ogc_features, socrata, and more) and each
+# one's exact fields. Reusing an existing protocol is strongly
+# preferred over writing a new adapter class -- it's the whole point of
+# this register's design. Delete the two placeholder lines below and
+# replace with your protocol's own block once you know which one fits.
+#
+# A minimal arcgis_feature_server example, for a sense of shape:
+#
+# protocol: arcgis_feature_server
+# arcgis:
+#   id_field: StationID
+#   name_field: StationName
+#   out_fields: [StationID, StationName]
+#   where_by_compartment:
+#     Q: "ParameterType='Streamflow'"
+# ---------------------------------------------------------------------
+protocol: ""

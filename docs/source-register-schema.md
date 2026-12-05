@@ -285,6 +285,12 @@ ogc_features:
 
 ## Adding a new source
 
+Start from [`docs/new-source-template.yaml`](new-source-template.yaml) —
+a blank copy of every `SourceEntryBase` field, commented. PRs adding a
+new source are very welcome; see
+[`packages/hydrostations/README.md`](../packages/hydrostations/README.md#adding-a-source)
+for the overall workflow.
+
 1. **Same protocol as an existing entry?** Just write a new YAML file — no
    Python changes. This is the whole point of the protocol-adapter design.
 2. **New protocol?** Add an `Entry`/`Config` pair to `register/models.py`
