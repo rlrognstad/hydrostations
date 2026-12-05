@@ -479,6 +479,14 @@ section.on-paper .section-head p {
   font-size: 14.5px;
 }
 
+.register-cta {
+  margin: 20px 4px 0;
+  padding-top: 20px;
+  border-top: 1px solid color-mix(in srgb, var(--ripple) 40%, transparent);
+  color: var(--foam);
+  font-size: 14.5px;
+}
+
 .register {
   border-top: 1px solid color-mix(in srgb, var(--ripple) 40%, transparent);
 }
