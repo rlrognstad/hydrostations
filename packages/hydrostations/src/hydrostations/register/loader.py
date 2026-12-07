@@ -22,6 +22,7 @@ from hydrostations.adapters.bespoke.wise import WiseAdapter
 from hydrostations.adapters.bespoke.wqp import WqpAdapter
 from hydrostations.adapters.bulk.ameriflux import AmerifluxAdapter
 from hydrostations.adapters.bulk.cocorahs import CocorahsAdapter
+from hydrostations.adapters.bulk.conagua import ConaguaAdapter
 from hydrostations.adapters.bulk.dhm_np import DhmNpAdapter
 from hydrostations.adapters.bulk.dmh import DmhAdapter
 from hydrostations.adapters.bulk.ghcnd import GhcndAdapter
@@ -62,6 +63,7 @@ _ADAPTER_CLASSES: dict[str, type[SourceAdapter]] = {
     "nrfa_ws": NrfaAdapter,
     "snotel_awdb": SnotelAdapter,
     "cocorahs_export": CocorahsAdapter,
+    "conagua_sivea": ConaguaAdapter,
     "ghcnd_bulk": GhcndAdapter,
     "grdc_ftp": GrdcAdapter,
     "ismn_bulk": IsmnAdapter,

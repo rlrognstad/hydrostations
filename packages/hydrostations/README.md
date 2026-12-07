@@ -79,7 +79,12 @@ Basin Initiative, Q + SW — a 10-country intergovernmental partnership
 whose regional monitoring-network page server-renders the *entire*
 74-station set as one embedded JSON array, no per-station request at
 all; real-time values themselves sit behind a separate login-gated
-portal, so `first_obs`/`last_obs` are null here, catalogue only). Every registered source now has a working adapter.
+portal, so `first_obs`/`last_obs` are null here, catalogue only).
+**CONAGUA/SMN** (Mexico, P — the hydrological/dam side of Mexico's
+water commission is confirmed live but WAF-blocked; its meteorological
+service runs a separate, open tool joining a 233-station catalogue
+against a live per-variable reading feed for a real `last_obs`, since
+the catalogue's own date field turned out to be stale/untrustworthy). Every registered source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each
