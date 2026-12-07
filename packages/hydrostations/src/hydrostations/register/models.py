@@ -521,6 +521,13 @@ class NbiEntry(SourceEntryBase):
     nbi: NbiConfig
 
 
+class ConaguaEntry(SourceEntryBase):
+    # No config block -- nothing protocol-specific to declare: both
+    # endpoints are fixed suffixes of `endpoint` (SMN's SIVEA tool),
+    # same reasoning as OpwEntry/DmhEntry/AmerifluxEntry/NeaEntry.
+    protocol: Literal["conagua_sivea"]
+
+
 SourceEntry = Annotated[
     KiwisEntry
     | WfsEntry
@@ -547,7 +554,8 @@ SourceEntry = Annotated[
     | DhmNpEntry
     | NeaEntry
     | RwbEntry
-    | NbiEntry,
+    | NbiEntry
+    | ConaguaEntry,
     Field(discriminator="protocol"),
 ]
 SourceEntryAdapter: TypeAdapter[SourceEntry] = TypeAdapter(SourceEntry)

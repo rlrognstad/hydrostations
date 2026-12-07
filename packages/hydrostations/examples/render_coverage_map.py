@@ -213,6 +213,7 @@ _SOURCE_REGION_MATCH: dict[str, dict] = {
     "nea": {"iso_a3": ["SGP"]},
     "rwb": {"iso_a3": ["RWA"]},
     "nbi": {"iso_a3": ["BDI", "COD", "ETH", "KEN", "RWA", "SSD", "SDN", "TZA", "UGA"]},
+    "conagua": {"iso_a3": ["MEX"]},
     "wise": {"continent": ["Europe"]},
     "sierem": {"continent": ["Africa", "Europe"]},
     "waterinfo": {"iso_a3": ["BEL"]},  # clipped to the Flanders-only bbox below

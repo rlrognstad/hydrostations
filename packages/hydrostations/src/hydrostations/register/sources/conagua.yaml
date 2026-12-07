@@ -1,0 +1,54 @@
+source_id: conagua
+name: Comision Nacional del Agua (CONAGUA) / Servicio Meteorologico Nacional (SMN)
+operator: "Servicio Meteorologico Nacional (SMN), Comision Nacional del Agua (CONAGUA)"
+source_class: agency
+protocol: conagua_sivea
+endpoint: https://smn.conagua.gob.mx/tools/GUI/sivea_v3/php
+license: >-
+  No explicit license statement found on either smn.conagua.gob.mx or
+  gob.mx/terminos; treated as open government data, citation to
+  CONAGUA/SMN requested, same precedent as DGA/INA/DMH/INSIVUMEH/DHM/
+  RWB/NBI.
+redistribution_ok: true
+compartments: [P]
+coverage:
+  - [-118.5, 14.3, -86.0, 33.0]  # continental Mexico
+notes: >
+  CONAGUA's actual hydrometric/dam network (SINA, the national water-
+  information system at sinav30.conagua.gob.mx) is confirmed live but
+  sits behind a real Incapsula WAF -- every API found (a GeoServer WFS
+  endpoint at geosinav30.conagua.gob.mx, and REST bases `PresasPG`,
+  `SINA45`, `SINA46`) 302-redirects to the generic gob.mx/conagua
+  homepage for any scripted request, cookies/headers notwithstanding;
+  only the static frontend (HTML/JS) loads. Confirmed dead the same
+  way as Taiwan's WRA / Thailand's data.go.th earlier in this
+  register's history. Q (streamflow) and SW (reservoir levels) stay
+  unmapped as a result -- a real gap, not a guess abandoned early.
+
+  SMN (the National Meteorological Service, itself part of CONAGUA)
+  runs a separate, non-WAF-protected tool ("SIVEA") with a clean
+  no-auth JSON API, confirmed live: `getTodasEstaciones.php` (the
+  station catalogue, 233 rows, real lat/lon/elevation, no null
+  coordinates) and `getPrecipitacion.php?per=B30` (the live reading
+  feed, ~49 stations, real current timestamps), joined by `estacion_m`.
+
+  The catalogue's own `fecha_local` field is NOT a trustworthy last-
+  observation timestamp -- confirmed live: most rows (including ones
+  with a genuinely live reading elsewhere right now) show the same
+  stale date months old. Used for metadata only; `last_obs` comes from
+  the live feed join instead, same reasoning as every other adapter
+  that doesn't trust a field just because it has a plausible name.
+
+  Three station types in the catalogue: EMA/ESMA (land automatic
+  weather stations, `organismo: SMN`) and OCEONOGRAFICA (marine buoys,
+  `organismo: SEMAR` -- Mexico's Navy, not CONAGUA/SMN at all) -- the
+  buoys excluded, same reasoning as INA's unmapped `tipo='V'` and
+  DGA's unmapped station types. One exact duplicate row (`CABOS`) and
+  one id shared by two distinct OCEONOGRAFICA rows (`L_CARDENAS`,
+  excluded anyway) confirmed live, not a parsing bug -- deduplicated
+  by keeping the first occurrence.
+
+  P only. Every EMA/ESMA station reports precipitation among its other
+  variables -- same "meteorological network also counts as P"
+  convention as DGA's Meteorologicas, INA's `tipo IN ('P','M')`, and
+  DMH's EMAS.
