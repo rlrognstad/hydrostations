@@ -85,12 +85,14 @@ water commission is confirmed live but WAF-blocked; its meteorological
 service runs a separate, open tool joining a 233-station catalogue
 against a live per-variable reading feed for a real `last_obs`, since
 the catalogue's own date field turned out to be stale/untrustworthy).
-**CONAGUA — SIH** (Mexico, Q + SW — found after SINA's own WAF proved
-impassable: the same agency's hydrometric-station and dam catalogues
-turn out to be published separately on Mexico's national open-data
-portal, datos.gob.mx, a CKAN instance — first `ckan_datastore`
-protocol user, 1,188 streamflow stations + 210 dams, catalogue only,
-no period-of-record fields on either resource). Every registered source now has a working adapter.
+**CONAGUA — SIH** (Mexico, Q + SW + GW — found after SINA's own WAF
+proved impassable: the same agency's hydrometric-station, dam, and
+groundwater-well catalogues turn out to be published separately on
+Mexico's national open-data portal, datos.gob.mx, a CKAN instance —
+first `ckan_datastore` protocol user, 1,188 streamflow stations + 210
+dams (catalogue only, no period-of-record fields) + 19,600
+groundwater wells (a sparse annual survey, one column per year rather
+than a single reading field, reduced to first_obs/last_obs)). Every registered source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each

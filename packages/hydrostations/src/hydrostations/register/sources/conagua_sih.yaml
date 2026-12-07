@@ -1,5 +1,5 @@
 source_id: conagua_sih
-name: CONAGUA -- Sistema de Informacion Hidrologica (estaciones hidrometricas y presas)
+name: CONAGUA -- Sistema de Informacion Hidrologica (hidrometricas, presas, red piezometrica)
 operator: "Comision Nacional del Agua (CONAGUA)"
 source_class: agency
 protocol: ckan_datastore
@@ -11,7 +11,7 @@ license: >-
   statement found" fallback this register's `conagua` (SMN) entry
   needed.
 redistribution_ok: true
-compartments: [Q, SW]
+compartments: [Q, SW, GW]
 coverage:
   - [-118.5, 14.3, -86.0, 33.0]  # continental Mexico
 notes: >
@@ -52,14 +52,21 @@ notes: >
   UA sniffing, not a real bot-mitigation challenge (no cookies, no
   redirect, no JS) -- a fixed header is sent on every request.
 
-  Also found on datos.gob.mx, not yet built: a CONAGUA "Red
-  piezometrica" (groundwater monitoring well) dataset, ~19,600 rows,
-  real lat/lon/wellhead elevation, with one `pne_<year>` column per
-  year from 1996-2025 (static water-level depth) rather than a single
-  reading field -- a genuine GW candidate for a future round, left out
-  of this entry since it needs its own per-well
-  first_obs/last_obs-from-sparse-year-columns design, a different
-  enough shape to warrant its own look rather than folding in here.
+  GW comes from a different CONAGUA dataset on the same portal ("Aguas
+  subterraneas" -> "Red piezometrica" resource), confirmed live:
+  19,600 real wells, 0 null coordinates/names/elevation, globally
+  unique `num_pozo`/`fid` (no duplicates at all, unlike the Q/SW
+  resources). No single current-value field -- one `pne_<year>` column
+  per year, 1996-2025 (static water-level depth, a sparse annual
+  survey: average 5.4 non-null years per well of a possible 30; 5
+  wells have none at all, confirmed live, kept with null
+  first_obs/last_obs rather than excluded). New
+  `ckan.year_value_field_pattern` added to the protocol for this --
+  a regex with one capture group for the year, used only to derive
+  first_obs/last_obs from whichever columns in a row are non-null,
+  never read as the reading's own value. Genuinely reusable: likely to
+  recur on other CKAN portals publishing annual survey data the same
+  way.
 ckan:
   page_size: 5000
   compartments:
@@ -77,3 +84,11 @@ ckan:
       lat_field: latitud
       lon_field: longitud
       elevation_field: altitud
+    GW:
+      resource_id: be6cdb75-a605-4e2f-a85d-e624fede74e7
+      id_field: num_pozo
+      name_field: nom_pozo
+      lat_field: latitud
+      lon_field: longitud
+      elevation_field: elev_broc
+      year_value_field_pattern: "^pne_(\\d{4})$"
