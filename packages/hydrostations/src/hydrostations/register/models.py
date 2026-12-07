@@ -237,6 +237,36 @@ class SocrataEntry(SourceEntryBase):
     socrata: SocrataConfig
 
 
+class CkanCompartmentConfig(BaseModel):
+    # CKAN's Datastore API (`api/3/action/datastore_search`) is queried
+    # per resource, not per dataset -- unlike Socrata's one-dataset-
+    # split-by-category shape, a CKAN portal commonly publishes each
+    # compartment as its own separate resource_id entirely (confirmed
+    # live: CONAGUA's hydrometric-station and dam resources share
+    # identical field names, but are two different resource_ids with no
+    # shared parent query at all).
+    resource_id: str
+    id_field: str
+    name_field: str
+    lat_field: str
+    lon_field: str
+    elevation_field: str | None = None
+
+
+class CkanConfig(BaseModel):
+    # `datastore_search`'s own `limit`/`offset` paging. No confirmed
+    # server-enforced cap on this deployment (a 19,600-row resource
+    # came back whole in one call with limit=50000), but paginated
+    # defensively anyway, same reasoning as every other protocol here.
+    page_size: int = 5000
+    compartments: dict[str, CkanCompartmentConfig]
+
+
+class CkanEntry(SourceEntryBase):
+    protocol: Literal["ckan_datastore"]
+    ckan: CkanConfig
+
+
 class NwisConfig(BaseModel):
     site_type_by_compartment: dict[str, str]
     param_code_by_compartment: dict[str, str]
@@ -555,7 +585,8 @@ SourceEntry = Annotated[
     | NeaEntry
     | RwbEntry
     | NbiEntry
-    | ConaguaEntry,
+    | ConaguaEntry
+    | CkanEntry,
     Field(discriminator="protocol"),
 ]
 SourceEntryAdapter: TypeAdapter[SourceEntry] = TypeAdapter(SourceEntry)

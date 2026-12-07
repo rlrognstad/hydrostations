@@ -1,0 +1,79 @@
+source_id: conagua_sih
+name: CONAGUA -- Sistema de Informacion Hidrologica (estaciones hidrometricas y presas)
+operator: "Comision Nacional del Agua (CONAGUA)"
+source_class: agency
+protocol: ckan_datastore
+endpoint: https://www.datos.gob.mx
+license: >-
+  CC BY 4.0 -- confirmed live via datos.gob.mx's own package metadata
+  (license_id "CC-BY-4.0", isopen: true), maintainer listed as CONAGUA
+  itself. A genuine explicit license, unlike the "no explicit
+  statement found" fallback this register's `conagua` (SMN) entry
+  needed.
+redistribution_ok: true
+compartments: [Q, SW]
+coverage:
+  - [-118.5, 14.3, -86.0, 33.0]  # continental Mexico
+notes: >
+  Found while looking for a path into CONAGUA's hydrometric/dam data
+  after the live SINA/SIVEA system (this register's `conagua` entry)
+  turned out to be WAF-blocked for everything except its own SMN
+  weather-station network. Mexico's national open-data portal
+  (datos.gob.mx, a CKAN instance) publishes a CONAGUA-maintained
+  dataset, "Estaciones del Sistema de Informacion Hidrologica"
+  (package id `estaciones_sistema_informacion_hidrologica`), confirmed
+  live, no auth, served entirely from datos.gob.mx's own domain -- not
+  the sinav30/geosinav30 cluster, so none of that WAF applies here.
+
+  Two of its three resources are mapped: "Estaciones hidrometricas"
+  (1,189 real stations, Q) and "Presas" (210 real dams/reservoirs, SW)
+  -- both confirmed live with real lat/lon/elevation, 0 null
+  coordinates. The third, "Estaciones climatologicas", is a
+  precipitation/climate network already functionally covered by this
+  register's `conagua` (SMN) entry and was left unmapped to avoid
+  doubling up on the same compartment from the same overall agency.
+
+  One exact duplicate row confirmed live in the hidrometricas resource
+  (clave `B24215`, identical coordinates, minor name-formatting/
+  missing-`cuenca` differences between the two copies) -- deduplicated
+  by keeping the first occurrence, same reasoning as the `conagua`
+  entry's `CABOS` duplicate.
+
+  Neither resource carries any date/period-of-record field at all --
+  `first_obs`/`last_obs` both null, same as BoM/WISE/WQP/INA's "no
+  period-of-record field on this layer" precedent. This is a station
+  catalogue, not a live-readings feed -- CKAN's SQL query action
+  (`datastore_search_sql`), which could otherwise support real
+  server-side bbox filtering Socrata-style, is confirmed live disabled
+  on this deployment ("Action name not known"), a common CKAN default.
+
+  Confirmed live: datos.gob.mx 403s a request carrying httpx's own
+  default User-Agent but accepts a plain browser-looking one -- simple
+  UA sniffing, not a real bot-mitigation challenge (no cookies, no
+  redirect, no JS) -- a fixed header is sent on every request.
+
+  Also found on datos.gob.mx, not yet built: a CONAGUA "Red
+  piezometrica" (groundwater monitoring well) dataset, ~19,600 rows,
+  real lat/lon/wellhead elevation, with one `pne_<year>` column per
+  year from 1996-2025 (static water-level depth) rather than a single
+  reading field -- a genuine GW candidate for a future round, left out
+  of this entry since it needs its own per-well
+  first_obs/last_obs-from-sparse-year-columns design, a different
+  enough shape to warrant its own look rather than folding in here.
+ckan:
+  page_size: 5000
+  compartments:
+    Q:
+      resource_id: 3cfc549d-1aa4-4ee0-b4d4-82b21a19136f
+      id_field: clave
+      name_field: nombre
+      lat_field: latitud
+      lon_field: longitud
+      elevation_field: altitud
+    SW:
+      resource_id: 35e8d001-6195-45c7-9a1c-58a8594fb3a1
+      id_field: clave
+      name_field: nombre
+      lat_field: latitud
+      lon_field: longitud
+      elevation_field: altitud

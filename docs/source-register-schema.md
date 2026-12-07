@@ -7,7 +7,7 @@ This documents the *input* schema — how a source is declared in
 
 One YAML file = one source. Every file is validated at load time against the
 pydantic models in `hydrostations.register.models`, discriminated by its
-`protocol` field into one of twenty-seven entry types. `protocol` picks both the
+`protocol` field into one of twenty-eight entry types. `protocol` picks both the
 adapter class that serves the source (`register/loader.py`'s
 `_ADAPTER_CLASSES`) and the shape of that entry's protocol-specific config
 block.
@@ -31,7 +31,7 @@ block.
 | `skip_out_of_coverage` | `bool` | no (`false`) | Opt-in: skip fetching entirely when the query bbox can't intersect `coverage`. Only NWIS sets this, to dodge its own bbox-size API limit — coverage boxes are coarse, so this isn't applied by default. |
 | `notes` | `str \| None` | no | Free text — real findings from live investigation belong here, not just aspirational docs. |
 
-## The twenty-seven entry types
+## The twenty-eight entry types
 
 Every entry type adds one `Literal["..."]` protocol tag and, except for
 `AmerifluxEntry`, `WqpEntry`, `DmhEntry`, `NeaEntry`, and `ConaguaEntry`, one nested config block carrying whatever
@@ -76,12 +76,14 @@ classDiagram
     SourceEntryBase <|-- RwbEntry
     SourceEntryBase <|-- NbiEntry
     SourceEntryBase <|-- ConaguaEntry
+    SourceEntryBase <|-- CkanEntry
 
     KiwisEntry --> KiwisConfig : kiwis
     WfsEntry --> WfsConfig : wfs
     ArcGisEntry --> ArcGisConfig : arcgis
     OgcFeaturesEntry --> OgcFeaturesConfig : ogc_features
     SocrataEntry --> SocrataConfig : socrata
+    CkanEntry --> CkanConfig : ckan
     GlobeEntry --> GlobeConfig : globe
     OpwEntry --> OpwConfig : opw
     NwisEntry --> NwisConfig : nwis
@@ -116,6 +118,7 @@ classDiagram
     class RwbEntry { protocol: "rwb_waterportal" }
     class NbiEntry { protocol: "nbi_hydromet_markers" }
     class ConaguaEntry { protocol: "conagua_sivea" }
+    class CkanEntry { protocol: "ckan_datastore" }
     class SieremEntry { protocol: "bulk_kml" }
     class NrfaEntry { protocol: "nrfa_ws" }
     class SnotelEntry { protocol: "snotel_awdb" }
@@ -261,6 +264,8 @@ params), filter client-side via `BulkFileAdapter._filter_by_bbox()`.
 **`NbiEntry`** (`protocol: nbi_hydromet_markers`) — Real user: **nbi** (Nile Basin Initiative, a 10-country intergovernmental partnership). `nbi.page_url` (`str`): one Drupal page that server-renders the *entire* regional station set as a literal `var markers = [...]` JSON array baked into the page's own HTML -- no per-station request needed at all, the lightest embedded-JSON source in the register. Each marker's own `url` points to a login-gated DataSight Cloud portal for the actual time-series values, so `first_obs`/`last_obs` stay null; only the public catalogue (name/coordinates/sensor type/station type) is reachable without an account.
 
 **`ConaguaEntry`** (`protocol: conagua_sivea`) — no config block, same reasoning as `AmerifluxEntry`/`DmhEntry`/`NeaEntry`/`OpwEntry`. Real user: **conagua** (Mexico's SMN, part of CONAGUA). Two fixed endpoint suffixes of `endpoint`: a station catalogue and a live per-variable reading feed, joined client-side -- same two-endpoint-join shape as `OpwEntry`, except here the catalogue's own date field turned out to be stale/untrustworthy (confirmed live), so `last_obs` comes only from the live feed join, never the catalogue. CONAGUA's own hydrometric/dam system is confirmed live but WAF-blocked -- Q and SW stay unmapped for this source as a result.
+
+**`CkanEntry`** (`protocol: ckan_datastore`) — CKAN Datastore (`api/3/action/datastore_search`), a common government open-data-portal platform. Real user: **conagua_sih** (Mexico's national open-data portal, datos.gob.mx -- the path into CONAGUA's hydrometric/dam data after the live SINA system proved WAF-blocked). `ckan.page_size` (`int`, `5000`), `ckan.compartments`: `dict[compartment, CkanCompartmentConfig]` -- `{resource_id, id_field, name_field, lat_field, lon_field, elevation_field}`, since a CKAN portal commonly publishes each compartment as a genuinely separate resource with no shared parent query, unlike `SocrataEntry`'s one-dataset-split-by-category shape. Bulk, not protocol, because this deployment's SQL query action (`datastore_search_sql`, which could otherwise support real server-side bbox filtering Socrata-style) is confirmed live disabled, a common CKAN default. Confirmed live: this deployment 403s httpx's own default `User-Agent` but accepts a plain browser-looking one -- a fixed header is sent on every request.
 
 ## Worked example
 
