@@ -251,6 +251,15 @@ class CkanCompartmentConfig(BaseModel):
     lat_field: str
     lon_field: str
     elevation_field: str | None = None
+    # Optional: for a resource where each year's reading is its own
+    # column rather than a single current-value field (confirmed live:
+    # CONAGUA's piezometric/groundwater network publishes one `pne_YYYY`
+    # column per year, 1996-2025, "profundidad al nivel estatico" --
+    # a sparse annual survey, not telemetry) -- a regex with one capture
+    # group for the year, used only to derive first_obs/last_obs (the
+    # earliest/latest year with a non-null value in that row), never
+    # scanned for the reading's own magnitude.
+    year_value_field_pattern: str | None = None
 
 
 class CkanConfig(BaseModel):

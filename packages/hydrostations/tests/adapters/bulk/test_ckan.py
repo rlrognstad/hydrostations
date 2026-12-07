@@ -7,6 +7,7 @@ from hydrostations.adapters.bulk.ckan import CkanAdapter
 _URL = "https://www.datos.gob.mx/api/3/action/datastore_search"
 _Q_RESOURCE = "3cfc549d-1aa4-4ee0-b4d4-82b21a19136f"
 _SW_RESOURCE = "35e8d001-6195-45c7-9a1c-58a8594fb3a1"
+_GW_RESOURCE = "be6cdb75-a605-4e2f-a85d-e624fede74e7"
 
 
 def _row(clave="CNDCA", nombre="Candelaria, Camp.", lat=18.183056, lon=-91.046111, altitud=50):
@@ -19,6 +20,19 @@ def _row(clave="CNDCA", nombre="Candelaria, Camp.", lat=18.183056, lon=-91.04611
         "altitud": altitud,
         "estado": "Campeche",
     }
+
+
+def _well(num_pozo=1, nom_pozo="VA 15", lat=22.369167, lon=-102.291111, elev_broc=1983.26, **years):
+    row = {
+        "_id": 1,
+        "num_pozo": num_pozo,
+        "nom_pozo": nom_pozo,
+        "latitud": lat,
+        "longitud": lon,
+        "elev_broc": elev_broc,
+    }
+    row.update(years)
+    return row
 
 
 def _response(rows):
@@ -113,7 +127,7 @@ def test_fetch_stations_filters_by_bbox_client_side(
     assert list(frame["source_id"]) == ["in"]
 
 
-def test_fetch_stations_fetches_both_compartments_when_unspecified(
+def test_fetch_stations_fetches_all_compartments_when_unspecified(
     mocked_api: respx.MockRouter, register_entries
 ):
     mocked_api.get(_URL, params={"resource_id": _Q_RESOURCE, "limit": 5000, "offset": 0}).mock(
@@ -122,16 +136,57 @@ def test_fetch_stations_fetches_both_compartments_when_unspecified(
     mocked_api.get(_URL, params={"resource_id": _SW_RESOURCE, "limit": 5000, "offset": 0}).mock(
         return_value=httpx.Response(200, json=_response([_row(clave="SW1")]))
     )
+    mocked_api.get(_URL, params={"resource_id": _GW_RESOURCE, "limit": 5000, "offset": 0}).mock(
+        return_value=httpx.Response(200, json=_response([_well(num_pozo=1)]))
+    )
 
     frame = CkanAdapter(register_entries["conagua_sih"]).fetch_stations()
 
-    assert sorted(frame["source_id"]) == ["Q1", "SW1"]
-    assert sorted(frame["compartment"]) == ["Q", "SW"]
+    assert sorted(frame["source_id"]) == ["1", "Q1", "SW1"]
+    assert sorted(frame["compartment"]) == ["GW", "Q", "SW"]
 
 
 def test_fetch_stations_unsupported_compartment_skips_request(
     mocked_api: respx.MockRouter, register_entries
 ):
-    # No route registered -- respx raises on any unmatched call.
-    frame = CkanAdapter(register_entries["conagua_sih"]).fetch_stations(compartment="GW")
+    # conagua_sih has no P compartment at all -- no route registered,
+    # respx raises on any unmatched call.
+    frame = CkanAdapter(register_entries["conagua_sih"]).fetch_stations(compartment="P")
     assert frame.empty
+
+
+def test_fetch_stations_derives_obs_range_from_year_columns(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Confirmed live: CONAGUA's piezometric network has no single
+    # current-value field, just one pne_<year> column per year.
+    well = _well(pne_1996=83.05, pne_1998=85.41, pne_2000=89.65, pne_2001=None, pne_2010=None)
+    mocked_api.get(_URL, params={"resource_id": _GW_RESOURCE, "limit": 5000, "offset": 0}).mock(
+        return_value=httpx.Response(200, json=_response([well]))
+    )
+
+    frame = CkanAdapter(register_entries["conagua_sih"]).fetch_stations(compartment="GW")
+
+    row = frame.iloc[0]
+    assert row["compartment"] == "GW"
+    assert row["elevation_m"] == 1983.26
+    assert str(row["first_obs"].date()) == "1996-01-01"
+    assert str(row["last_obs"].date()) == "2000-01-01"
+
+
+def test_fetch_stations_handles_well_with_no_year_data(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Confirmed live: 5 of 19,600 wells have no non-null pne_<year> at
+    # all -- kept, not excluded, same as every other adapter's "real
+    # station with no reading" precedent.
+    well = _well(pne_1996=None, pne_2025=None)
+    mocked_api.get(_URL, params={"resource_id": _GW_RESOURCE, "limit": 5000, "offset": 0}).mock(
+        return_value=httpx.Response(200, json=_response([well]))
+    )
+
+    frame = CkanAdapter(register_entries["conagua_sih"]).fetch_stations(compartment="GW")
+
+    row = frame.iloc[0]
+    assert str(row["first_obs"]) == "NaT"
+    assert str(row["last_obs"]) == "NaT"

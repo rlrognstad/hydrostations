@@ -30,17 +30,29 @@ default `User-Agent` (`python-httpx/...`) but accepts a plain browser-
 looking one -- simple UA sniffing, not a real bot-mitigation challenge
 (no cookies, no redirect, no JS). A fixed header is sent on every
 request accordingly.
+
+`year_value_field_pattern` exists for a second real shape found on the
+same portal: CONAGUA's piezometric/groundwater network has no single
+current-value field at all, just one `pne_YYYY` column per year
+(1996-2025, confirmed live) -- a sparse annual survey (average 5.4
+non-null years per well of a possible 30; 5 of 19,600 wells have none
+at all), not telemetry. Used only to derive first_obs/last_obs from
+whichever of a row's own columns match the pattern and aren't null --
+never read as the reading's own value.
 """
 
 from __future__ import annotations
 
+import re
+
 import geopandas as gpd
 import httpx
+import pandas as pd
 
 from hydrostations.adapters.base import BBox
 from hydrostations.adapters.bulk.base import BulkFileAdapter
 from hydrostations.register.models import CkanCompartmentConfig
-from hydrostations.schema import stations_frame_from_records
+from hydrostations.schema import parse_timestamp, stations_frame_from_records
 
 # Confirmed live: this deployment 403s httpx's own default User-Agent
 # but accepts a plain browser-looking one -- see module docstring.
@@ -101,6 +113,7 @@ class CkanAdapter(BulkFileAdapter):
     def _to_record(
         self, row: dict, row_id: str, compartment: str, cfg: CkanCompartmentConfig
     ) -> dict:
+        first_obs, last_obs = self._year_column_obs_range(row, cfg)
         return {
             "source": self.source,
             "source_class": self.source_class,
@@ -111,10 +124,25 @@ class CkanAdapter(BulkFileAdapter):
             "compartment": compartment,
             "variables": [],
             "elevation_m": row.get(cfg.elevation_field) if cfg.elevation_field else None,
-            "first_obs": None,
-            "last_obs": None,
+            "first_obs": first_obs,
+            "last_obs": last_obs,
             "wsi": None,
             "license": self.license,
             "redistribution_ok": self.redistribution_ok,
             "raw": {k: v for k, v in row.items() if k != "_id"},
         }
+
+    def _year_column_obs_range(
+        self, row: dict, cfg: CkanCompartmentConfig
+    ) -> tuple[pd.Timestamp | None, pd.Timestamp | None]:
+        if cfg.year_value_field_pattern is None:
+            return None, None
+        pattern = re.compile(cfg.year_value_field_pattern)
+        years = [
+            int(match.group(1))
+            for key, value in row.items()
+            if value is not None and (match := pattern.match(key))
+        ]
+        if not years:
+            return None, None
+        return parse_timestamp(f"{min(years)}-01-01"), parse_timestamp(f"{max(years)}-01-01")
