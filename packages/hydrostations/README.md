@@ -84,7 +84,13 @@ portal, so `first_obs`/`last_obs` are null here, catalogue only).
 water commission is confirmed live but WAF-blocked; its meteorological
 service runs a separate, open tool joining a 233-station catalogue
 against a live per-variable reading feed for a real `last_obs`, since
-the catalogue's own date field turned out to be stale/untrustworthy). Every registered source now has a working adapter.
+the catalogue's own date field turned out to be stale/untrustworthy).
+**CONAGUA — SIH** (Mexico, Q + SW — found after SINA's own WAF proved
+impassable: the same agency's hydrometric-station and dam catalogues
+turn out to be published separately on Mexico's national open-data
+portal, datos.gob.mx, a CKAN instance — first `ckan_datastore`
+protocol user, 1,188 streamflow stations + 210 dams, catalogue only,
+no period-of-record fields on either resource). Every registered source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each
