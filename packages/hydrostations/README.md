@@ -92,7 +92,15 @@ Mexico's national open-data portal, datos.gob.mx, a CKAN instance —
 first `ckan_datastore` protocol user, 1,188 streamflow stations + 210
 dams (catalogue only, no period-of-record fields) + 19,600
 groundwater wells (a sparse annual survey, one column per year rather
-than a single reading field, reduced to first_obs/last_obs)). Every registered source now has a working adapter.
+than a single reading field, reduced to first_obs/last_obs)).
+**Ohio EPA / HydroVIEW** (three entries, fourth real `arcgis_feature_server`
+deployment: **ohio_epa_wq** (17,217 surface-water stations),
+**ohio_epa_gw** (312 groundwater wells), and **ohio_dams** (3,340 dams,
+via Ohio University's HydroVIEW app rather than Ohio EPA itself,
+confirmed to use a genuinely different ArcGIS org) — genuinely
+different services/schemas, so three entries rather than one;
+forced a protocol-level exact-duplicate-row dedup, confirmed live on
+the groundwater layer). Every registered source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each

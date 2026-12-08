@@ -437,3 +437,186 @@ def test_fetch_stations_wq_first_obs_takes_earliest_of_three_fields(
     frame = ArcGisFeatureServerAdapter(register_entries["lawa"]).fetch_stations(compartment="WQ")
 
     assert str(frame.iloc[0]["first_obs"].date()) == "2005-06-15"
+
+
+# Tested against the real Ohio EPA Surface Water Monitoring (EA3)
+# register entry -- a plain geojson-output single-compartment source,
+# no new adapter behavior, just a regression check that a fourth real
+# arcgis_feature_server deployment still works unchanged.
+
+_OHIO_WQ_URL = "https://geo.epa.ohio.gov/arcgis/rest/services/SurfaceWater/Monitoring_EA3/FeatureServer/0/query"
+
+
+def _ea3_feature(station_code="502010", station_name="Test Station", lon=-81.6, lat=41.2):
+    return {
+        "type": "Feature",
+        "properties": {"station_code": station_code, "station_name": station_name},
+        "geometry": {"type": "Point", "coordinates": [lon, lat]},
+    }
+
+
+def test_fetch_stations_parses_ohio_epa_wq(mocked_api: respx.MockRouter, register_entries):
+    mocked_api.get(_OHIO_WQ_URL).mock(
+        return_value=httpx.Response(200, json={"features": [_ea3_feature()]})
+    )
+
+    frame = ArcGisFeatureServerAdapter(register_entries["ohio_epa_wq"]).fetch_stations(
+        compartment="WQ"
+    )
+
+    assert len(frame) == 1
+    row = frame.iloc[0]
+    assert row["source"] == "ohio_epa_wq"
+    assert row["source_id"] == "502010"
+    assert row["canonical_id"] == "ohio_epa_wq:502010"
+    assert row["compartment"] == "WQ"
+    assert str(row["first_obs"]) == "NaT"
+    assert str(row["last_obs"]) == "NaT"
+    assert frame.geometry.iloc[0].x == -81.6
+    assert frame.geometry.iloc[0].y == 41.2
+
+
+def test_fetch_stations_unsupported_compartment_skips_request_ohio_epa_wq(
+    mocked_api: respx.MockRouter, register_entries
+):
+    frame = ArcGisFeatureServerAdapter(register_entries["ohio_epa_wq"]).fetch_stations(
+        compartment="Q"
+    )
+    assert frame.empty
+
+
+def test_fetch_stations_excludes_positive_longitude_server_side(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Confirmed live: station 304836 ("Perry County Gun Club Pond") has
+    # a sign-flip error (positive longitude) in the source itself --
+    # excluded via the entry's own where clause, so this just checks
+    # the where clause is what actually does the excluding.
+    route = mocked_api.get(_OHIO_WQ_URL).mock(
+        return_value=httpx.Response(200, json={"features": []})
+    )
+
+    ArcGisFeatureServerAdapter(register_entries["ohio_epa_wq"]).fetch_stations(compartment="WQ")
+
+    where = dict(route.calls[0].request.url.params)["where"]
+    assert where == "longitude < 0"
+
+
+# Tested against the real Ohio EPA Ambient Ground Water Monitoring
+# register entry -- the one with a real, confirmed-live null-location
+# finding handled via `where_by_compartment` rather than a code change.
+
+_OHIO_GW_URL = (
+    "https://geo.epa.ohio.gov/arcgis/rest/services/DrinkingWater/Ambient_GW_Monitoring"
+    "/MapServer/1/query"
+)
+
+
+def _gw_feature(well_id=1, sitename="Test Well", lon=-83.5, lat=40.9):
+    return {
+        "type": "Feature",
+        "properties": {"well_id": well_id, "sitename": sitename},
+        "geometry": {"type": "Point", "coordinates": [lon, lat]},
+    }
+
+
+def test_fetch_stations_parses_ohio_epa_gw(mocked_api: respx.MockRouter, register_entries):
+    mocked_api.get(_OHIO_GW_URL).mock(
+        return_value=httpx.Response(200, json={"features": [_gw_feature()]})
+    )
+
+    frame = ArcGisFeatureServerAdapter(register_entries["ohio_epa_gw"]).fetch_stations(
+        compartment="GW"
+    )
+
+    assert len(frame) == 1
+    row = frame.iloc[0]
+    assert row["source"] == "ohio_epa_gw"
+    assert row["source_id"] == "1"
+    assert row["compartment"] == "GW"
+
+
+def test_fetch_stations_excludes_null_location_wells_server_side(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Confirmed live: 2 of 315 wells have a null latitude/longitude
+    # attribute and a shared placeholder geometry point -- excluded via
+    # the entry's own where clause, so this just checks the where clause
+    # is what actually does the excluding.
+    route = mocked_api.get(_OHIO_GW_URL).mock(
+        return_value=httpx.Response(200, json={"features": []})
+    )
+
+    ArcGisFeatureServerAdapter(register_entries["ohio_epa_gw"]).fetch_stations(compartment="GW")
+
+    where = dict(route.calls[0].request.url.params)["where"]
+    assert where == "latitude IS NOT NULL"
+
+
+def test_fetch_stations_dedupes_exact_duplicate_row(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Confirmed live: well_id 620 ("Miller Lumber") comes back as two
+    # otherwise-identical rows, not a pagination artifact (313 rows,
+    # one page) -- a real exact-duplicate row in the source.
+    mocked_api.get(_OHIO_GW_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "features": [
+                    _gw_feature(well_id=620, sitename="Miller Lumber"),
+                    _gw_feature(well_id=620, sitename="Miller Lumber"),
+                ]
+            },
+        )
+    )
+
+    frame = ArcGisFeatureServerAdapter(register_entries["ohio_epa_gw"]).fetch_stations(
+        compartment="GW"
+    )
+
+    assert list(frame["source_id"]) == ["620"]
+
+
+# Tested against the real Ohio Dams (HydroVIEW) register entry -- the
+# one where the obvious id field (FILENO) turned out, confirmed live,
+# to not actually identify one dam -- OBJECTID is used instead.
+
+_OHIO_DAMS_URL = (
+    "https://services5.arcgis.com/t4xYDjfDFWC8eyBj/arcgis/rest/services"
+    "/HydroVIEW_2_2024_WFL1/FeatureServer/27/query"
+)
+
+
+def _dam_feature(object_id=1, fileno="D-0205", name="86", lon=-82.5, lat=39.0):
+    return {
+        "type": "Feature",
+        "properties": {"OBJECTID": object_id, "FILENO": fileno, "NAME": name},
+        "geometry": {"type": "Point", "coordinates": [lon, lat]},
+    }
+
+
+def test_fetch_stations_uses_objectid_not_fileno_as_source_id(
+    mocked_api: respx.MockRouter, register_entries
+):
+    # Confirmed live: FILENO "D-0205" covers 25 genuinely different dams
+    # (distinct NAME, distinct coordinates) -- a filing number, not a
+    # per-dam id.
+    mocked_api.get(_OHIO_DAMS_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "features": [
+                    _dam_feature(object_id=1, fileno="D-0205", name="86"),
+                    _dam_feature(object_id=2, fileno="D-0205", name="82"),
+                ]
+            },
+        )
+    )
+
+    frame = ArcGisFeatureServerAdapter(register_entries["ohio_dams"]).fetch_stations(
+        compartment="SW"
+    )
+
+    assert sorted(frame["source_id"]) == ["1", "2"]
+    assert all(frame["raw"].apply(lambda r: r["FILENO"]) == "D-0205")

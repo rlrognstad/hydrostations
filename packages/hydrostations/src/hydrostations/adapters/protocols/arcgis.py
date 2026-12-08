@@ -70,6 +70,15 @@ instead of one; the earliest non-null date among them is used (a small
 number of real Canterbury sites, confirmed live, flag more than one
 domain). Falls back to `first_obs_field` for any compartment not
 listed, so DGA/HidroWeb (one field for the whole source) are unaffected.
+
+A fourth real deployment (Ohio EPA's groundwater monitoring network)
+forced one more fix: results are now deduped by `source_id`, first
+occurrence wins. Confirmed live: one well (well_id 620, "Miller
+Lumber") comes back as two otherwise-identical rows -- a real exact-
+duplicate row in the source (313 total rows, well under one page, so
+not a pagination artifact), same reasoning as every bulk adapter's
+exact-duplicate handling. A safe no-op for HidroWeb/DGA/LAWA, none of
+which have this.
 """
 
 from __future__ import annotations
@@ -113,14 +122,23 @@ class ArcGisFeatureServerAdapter(SourceAdapter):
             base_params["inSR"] = "4326"
             base_params["spatialRel"] = "esriSpatialRelIntersects"
 
-        records = []
+        # Confirmed live on Ohio EPA's groundwater layer: one well
+        # (well_id 620, "Miller Lumber") comes back as two otherwise-
+        # identical rows -- a real exact-duplicate row in the source,
+        # not a pagination artifact (313 rows, well under one page).
+        # Deduped by source_id, first occurrence wins, same reasoning
+        # as every bulk adapter's exact-duplicate handling; a safe
+        # no-op for HidroWeb/DGA/LAWA, none of which have this.
+        by_id: dict[str, dict] = {}
         for url in (self.entry.endpoint, *cfg.extra_endpoints):
             if cfg.paging == "object_ids":
                 features = self._fetch_by_object_ids(url, base_params)
             else:
                 features = self._fetch_by_offset(url, base_params)
-            records.extend(self._feature_to_record(f, compartment) for f in features)
-        return records
+            for f in features:
+                record = self._feature_to_record(f, compartment)
+                by_id.setdefault(record["source_id"], record)
+        return list(by_id.values())
 
     def _fetch_by_offset(self, url: str, base_params: dict) -> list[dict]:
         cfg = self.entry.arcgis

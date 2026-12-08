@@ -1,0 +1,59 @@
+source_id: ohio_epa_gw
+name: Ohio EPA Ambient Ground Water Monitoring Network
+operator: "Ohio Environmental Protection Agency (Ohio EPA), Division of Drinking and Ground Waters"
+source_class: agency
+protocol: arcgis_feature_server
+endpoint: https://geo.epa.ohio.gov/arcgis/rest/services/DrinkingWater/Ambient_GW_Monitoring/MapServer/1/query
+license: >-
+  No explicit license statement found on geo.epa.ohio.gov or the
+  underlying ArcGIS Online item; treated as open government data,
+  citation to Ohio EPA requested, same precedent as every other
+  agency in this register with no explicit statement.
+redistribution_ok: true
+compartments: [GW]
+coverage:
+  - [-85.1, 38.3, -80.4, 42.0]  # Ohio (padded west to include a real cross-border station on the Maumee R.)
+notes: >
+  Found on the same Ohio EPA ArcGIS server as `ohio_epa_wq` -- a real
+  groundwater monitoring well network, confirmed live: 315 wells,
+  `well_id` globally unique. Real fields confirmed present: `aquifer`,
+  `well_depth`, `static_water_lvl`, `elevation` (in feet, confirmed
+  live via `elevation_unit`) -- `elevation_field` deliberately left
+  unmapped rather than converting feet to metres inline on an
+  unconfirmed assumption; the raw feet value and its unit stay
+  available in `raw` instead, same reasoning as every other adapter
+  that won't fabricate a converted value it isn't confident in.
+
+  `construction_date` (epoch-ms, confirmed live) is the well's
+  drilling date, not a water-level reading date -- deliberately not
+  used for first_obs/last_obs, which would misrepresent it as a
+  period-of-record. No reading-date field exists on this layer at
+  all; first_obs/last_obs both null.
+
+  Real data-quality finding, confirmed live: 2 of 315 wells
+  ("Miller Lumber", "Waverly Wellfield") have a null `latitude`/
+  `longitude` attribute *and* a placeholder geometry point shared by
+  both (-83.0, 42.25 rounded -- nowhere specific, not either well's
+  real location) -- excluded via `where_by_compartment` rather than a
+  code change, same reasoning as every other adapter's null-location
+  skip, just expressed as a server-side filter here since the
+  attribute field (unlike the geometry) reliably flags the bad rows.
+arcgis:
+  page_size: 2000
+  id_field: well_id
+  name_field: sitename
+  out_fields:
+    - well_id
+    - sitename
+    - county
+    - well_type
+    - primary_use
+    - status
+    - elevation
+    - elevation_unit
+    - well_depth
+    - static_water_lvl
+    - aquifer
+    - major_lithology
+  where_by_compartment:
+    GW: "latitude IS NOT NULL"

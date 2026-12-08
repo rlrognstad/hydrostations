@@ -1,0 +1,61 @@
+source_id: ohio_dams
+name: Ohio Dams (HydroVIEW)
+operator: "Ohio University Voinovich School of Leadership and Public Affairs -- HydroVIEW / Ohio Watershed Data"
+source_class: research
+protocol: arcgis_feature_server
+endpoint: https://services5.arcgis.com/t4xYDjfDFWC8eyBj/arcgis/rest/services/HydroVIEW_2_2024_WFL1/FeatureServer/27/query
+license: >-
+  No explicit license statement found on the underlying ArcGIS Online
+  item (owner `Water_OHIOU`); treated as open data, citation to Ohio
+  University's Voinovich School / HydroVIEW requested, same precedent
+  as every other source in this register with no explicit statement.
+redistribution_ok: true
+compartments: [SW]
+coverage:
+  - [-85.1, 38.3, -80.4, 42.0]  # Ohio (padded west to include a real cross-border station on the Maumee R.)
+notes: >
+  Found via Ohio Watershed Data's (watersheddata.com) "HydroVIEW"
+  ArcGIS Experience Builder app -- a layer named "Ohio Dams", hosted
+  on a different ArcGIS Online organization (`Water_OHIOU` -- Ohio
+  University's Voinovich School, which runs the HydroVIEW/
+  watersheddata.com platform) than the `ohio_epa_wq`/`ohio_epa_gw`
+  entries, so a separate register entry despite being found via the
+  same scouting pass. Confirmed live: 3,340 real dams, real
+  classification/structure-type/county fields (`FILENO`'s own field
+  schema -- a dam-safety file number -- suggests the underlying data
+  originates from Ohio's dam-safety inventory, though no explicit
+  attribution string confirms this live).
+
+  Real finding, confirmed live: `FILENO` is NOT a reliable per-dam
+  identifier -- checked a sample (`D-0205`) with 25 rows sharing one
+  `FILENO`, each a genuinely different dam (distinct `NAME`,
+  distinct coordinates, same county) -- one dam-safety *filing*
+  evidently covers a whole complex of related small impoundments.
+  `OBJECTID` (the service's own system-maintained unique id,
+  confirmed live via the service's `uniqueIdField` metadata) is used
+  as `id_field` instead; `FILENO` stays available in `raw`.
+
+  No elevation or period-of-record field -- first_obs/last_obs null.
+  `source_class: research` rather than `agency`, since the confirmed
+  live operator is a university research/outreach program, not a
+  state agency, even though the dam data it republishes likely
+  originates from one.
+arcgis:
+  page_size: 2000
+  id_field: OBJECTID
+  name_field: NAME
+  out_fields:
+    - OBJECTID
+    - FILENO
+    - NAME
+    - CLASSIFICATION
+    - DETAILEDCLASSIFICATION
+    - OWNERTYPE
+    - CO
+    - TYPEIMPDMT
+    - TYPESTRUCT
+    - LENGTH
+    - MAXHT
+    - PSAREA
+  where_by_compartment:
+    SW: "1=1"
