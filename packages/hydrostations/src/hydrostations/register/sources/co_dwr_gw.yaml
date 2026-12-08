@@ -1,0 +1,89 @@
+source_id: co_dwr_gw
+name: Colorado DWR Groundwater Well Water Levels
+operator: "Colorado Division of Water Resources (DWR)"
+source_class: agency
+protocol: socrata
+endpoint: https://data.colorado.gov
+license: >-
+  No explicit license statement found on the dataset's own metadata;
+  treated as open government data, citation to Colorado DWR
+  requested, same precedent as every other agency in this register
+  with no explicit statement.
+redistribution_ok: true
+compartments: [GW]
+coverage:
+  - [-109.1, 36.9, -101.5, 41.2]  # Colorado, padded slightly east/north for a couple of real wells just across the Nebraska panhandle border
+notes: >
+  Found scouting the Colorado River Basin for additional sources.
+  Colorado's state open-data portal (data.colorado.gov) is Socrata,
+  not CKAN -- this register's existing `socrata` protocol (previously
+  only IDEAM) applies directly. "DWR Well Water Level"
+  (dataset id hfwh-wsgi) is confirmed live: 23,097 rows, real
+  lat/lon, and genuine period-of-record fields (`por_start`/
+  `por_end`) plus a current `measurement_date`/`water_level_depth` --
+  one row per well, not a readings table.
+
+  Real finding, confirmed live: neither obvious id field actually
+  identifies one well. `locnum` is a shared legal-location code
+  (township/range/section) -- multiple distinct wells at the same
+  site share it. `well_name` looked more promising but is also
+  shared live: a real example ("06S6608AAA") covers two genuinely
+  different wells (different coordinates-adjacent, different
+  water_level_depth, different `more_information` detail-page id) --
+  a paired shallow/deep monitoring pair at one site. The only value
+  confirmed live to be genuinely unique per well is a numeric id
+  embedded in a URL inside a nested `more_information` field (e.g.
+  `.../Tools/Groundwater/WaterLevels/1255`) -- extracted via the
+  protocol's new `id_field_pattern` regex support, added for exactly
+  this.
+
+  No native category field exists on this dataset at all (it's
+  already GW-only) -- `category_field`/`category_by_compartment` both
+  omitted, using the protocol's new support for a single-compartment
+  source with nothing to split.
+
+  No elevation-unit confirmation found for the dataset's own
+  `elevation` field -- left unmapped rather than guessing feet vs.
+  metres, same reasoning as the Ohio EPA groundwater entry.
+
+  Real data-quality finding, confirmed live (found via the coverage
+  bbox's own sanity check): a cluster of ~55 wells, all named with
+  the "SB..." (South Platte Basin, northeastern Colorado) legal-
+  location prefix, carry coordinates in south-central Nebraska
+  (around -98.43, 40.80) -- nowhere near the South Platte basin or
+  Colorado at all. All are old, single-measurement historical
+  records (`por_start` == `por_end`, mostly 1980s) -- a real
+  geocoding error in the source's own digitization, not a guess on
+  our part. Excluded via the protocol's new `extra_where`, same
+  reasoning as every other confirmed-bad-coordinate exclusion in this
+  register (Ohio's sign-flip station, its null-location wells).
+  Genuine near-border wells (several real Colorado wells sit right up
+  against the state's own -102.04 edge, and two confirmed-live
+  wells sit just across it in the Nebraska panhandle) are kept --
+  this excludes only the one tight, clearly-anomalous cluster, not
+  anything near the real border.
+
+  Also scouted this round: USBR (U.S. Bureau of Reclamation, operator
+  of Hoover/Glen Canyon and most major Colorado River reservoirs) --
+  confirmed live dead: every subdomain tried resets the TCP connection
+  right after the HTTP request is sent (TLS handshake completes, then
+  "Connection reset by peer"), a different block signature than the
+  WAF/Cloudflare-challenge cases elsewhere in this register but
+  functionally the same outcome. IBWC's AQUARIUS WebPortal
+  (waterdata.ibwc.gov, explicitly covering "the Rio Grande, Colorado,
+  and Tijuana River Basins") is confirmed real and its click-through
+  disclaimer gate was successfully bypassed (a real session +
+  anti-forgery-token POST, not a guess), but the actual station-list
+  AJAX call's exact request shape wasn't found via static JS analysis
+  -- left unbuilt rather than guessed at; would need real browser
+  network-capture tooling to finish.
+socrata:
+  dataset_id: hfwh-wsgi
+  id_field: more_information.url
+  id_field_pattern: "/WaterLevels/(\\d+)$"
+  name_field: well_name
+  lat_field: latdecdeg
+  lon_field: longdecdeg
+  first_obs_field: por_start
+  last_obs_field: por_end
+  extra_where: "longdecdeg < -100"

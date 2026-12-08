@@ -221,6 +221,7 @@ _SOURCE_REGION_MATCH: dict[str, dict] = {
     "ohio_epa_wq": {"iso_a3": ["USA"]},
     "ohio_epa_gw": {"iso_a3": ["USA"]},
     "ohio_dams": {"iso_a3": ["USA"]},
+    "co_dwr_gw": {"iso_a3": ["USA"]},  # Colorado sub-national, same USA-clipped-to-bbox precedent
     "wise": {"continent": ["Europe"]},
     "sierem": {"continent": ["Africa", "Europe"]},
     "waterinfo": {"iso_a3": ["BEL"]},  # clipped to the Flanders-only bbox below
