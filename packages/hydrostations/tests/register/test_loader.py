@@ -59,6 +59,7 @@ def test_load_entries_reads_real_production_register():
         "ohio_epa_wq",
         "ohio_epa_gw",
         "ohio_dams",
+        "co_dwr_gw",
     }
 
 

@@ -214,6 +214,14 @@ class OgcFeaturesEntry(SourceEntryBase):
 
 class SocrataConfig(BaseModel):
     dataset_id: str  # the Socrata "4x4" resource id, e.g. "hp9r-jxuu"
+    # May be a dotted path (e.g. "more_information.url") into a nested
+    # JSON field rather than a flat top-level one -- confirmed live need:
+    # Colorado DWR's groundwater-well dataset has no field that's
+    # actually unique per well (its obvious candidates, `locnum` and
+    # `well_name`, both turn out live to be shared by multiple distinct
+    # wells -- paired shallow/deep wells at one site, confirmed via a
+    # real example); the only genuinely unique value is a numeric id
+    # embedded in a URL inside a nested `more_information` object.
     id_field: str
     name_field: str
     lat_field: str
@@ -224,12 +232,38 @@ class SocrataConfig(BaseModel):
     # strptime pattern for first/last obs when they aren't ISO-8601
     # (IDEAM's are "DD/MM/YYYY"); None -> best-effort ISO parsing.
     date_format: str | None = None
+    # Optional: a regex with one capture group, applied to whatever
+    # string value `id_field` resolves to -- the captured group becomes
+    # source_id instead of the raw value. Added for Colorado DWR's
+    # `more_information.url` (e.g. ".../WaterLevels/1255" -> "1255").
+    id_field_pattern: str | None = None
     # A record's native station-type field, and which of its values feed
     # each compartment -- config-driven, same reasoning as GHCN's
-    # element_by_compartment.
-    category_field: str
-    category_by_compartment: dict[str, list[str]]
+    # element_by_compartment. Both optional together: a dataset with no
+    # native category field at all (confirmed live: Colorado DWR's
+    # groundwater-well dataset is single-compartment, GW only, with
+    # nothing to split) just omits both and every declared compartment
+    # is served unfiltered by category.
+    category_field: str | None = None
+    category_by_compartment: dict[str, list[str]] | None = None
+    # Optional static SoQL predicate, always ANDed in regardless of
+    # category/bbox -- for excluding known-bad rows server-side, same
+    # reasoning as `arcgis.where_by_compartment` doing double duty for
+    # Ohio's sign-flip/null-location findings. Added for Colorado DWR:
+    # confirmed live, a cluster of ~55 historical (1980s) wells carry
+    # coordinates in south-central Nebraska, nowhere near their own
+    # South Platte Basin naming (`SB...`) -- a real geocoding error in
+    # the source, not a guess.
+    extra_where: str | None = None
     page_size: int = 1000
+
+    @model_validator(mode="after")
+    def _category_fields_travel_together(self) -> SocrataConfig:
+        if (self.category_field is None) != (self.category_by_compartment is None):
+            raise ValueError(
+                "category_field and category_by_compartment must both be set or both omitted"
+            )
+        return self
 
 
 class SocrataEntry(SourceEntryBase):

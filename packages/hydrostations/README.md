@@ -100,7 +100,14 @@ via Ohio University's HydroVIEW app rather than Ohio EPA itself,
 confirmed to use a genuinely different ArcGIS org) — genuinely
 different services/schemas, so three entries rather than one;
 forced a protocol-level exact-duplicate-row dedup, confirmed live on
-the groundwater layer). Every registered source now has a working adapter.
+the groundwater layer). **Colorado DWR** (co_dwr_gw, GW — 23,033
+groundwater wells, second `socrata` protocol user after IDEAM; forced
+`id_field_pattern`/dotted-path field lookup, since neither of the
+dataset's obvious id fields turns out to be unique per well, and
+optional `category_field`/`category_by_compartment`/`extra_where`,
+since this single-compartment dataset needed no category split but
+did need one real geocoding-error cluster excluded server-side).
+Every registered source now has a working adapter.
 
 Worth knowing: GGMN, WISE, HidroWeb, and SIEREM were *all* stubbed as
 "blocked" in the original design doc, and live investigation found each
