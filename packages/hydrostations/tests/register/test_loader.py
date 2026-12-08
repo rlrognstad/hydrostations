@@ -56,6 +56,9 @@ def test_load_entries_reads_real_production_register():
         "nbi",
         "conagua",
         "conagua_sih",
+        "ohio_epa_wq",
+        "ohio_epa_gw",
+        "ohio_dams",
     }
 
 

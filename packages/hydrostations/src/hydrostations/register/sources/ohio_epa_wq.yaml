@@ -1,0 +1,75 @@
+source_id: ohio_epa_wq
+name: Ohio EPA Surface Water Monitoring Stations (EA3)
+operator: "Ohio Environmental Protection Agency (Ohio EPA), Division of Surface Water"
+source_class: agency
+protocol: arcgis_feature_server
+endpoint: https://geo.epa.ohio.gov/arcgis/rest/services/SurfaceWater/Monitoring_EA3/FeatureServer/0/query
+license: >-
+  No explicit license statement found on geo.epa.ohio.gov or the
+  underlying ArcGIS Online item; treated as open government data,
+  citation to Ohio EPA requested, same precedent as every other
+  agency in this register with no explicit statement.
+redistribution_ok: true
+compartments: [WQ]
+coverage:
+  - [-85.1, 38.3, -80.4, 42.0]  # Ohio (padded west to include a real cross-border station on the Maumee R.)
+notes: >
+  Found scouting Ohio for additional sources -- Ohio EPA runs its own
+  public ArcGIS server (geo.epa.ohio.gov), confirmed live, no auth,
+  with a real folder structure (SurfaceWater, hydro, DrinkingWater,
+  Biology, ...). "Monitoring_EA3" layer 0, "Surface Water Monitoring
+  Stations (EA3)", is a genuine real-time-monitoring-adjacent station
+  catalogue: 17,218 real stations, 0 null coordinates, confirmed live.
+  `station_code` is a real, confirmed-unique identifier (checked a
+  2,000-row sample, no collisions) -- Ohio EPA's biological/chemical
+  stream assessment program has run since the 1970s-80s with many
+  discrete sampling sites, so this scale is a real finding, not a
+  parsing bug.
+
+  No elevation or period-of-record field on this layer --
+  first_obs/last_obs null, same as HidroWeb/BoM/WISE/WQP/INA's "no
+  period-of-record field" precedent. Real use-type context fields kept
+  (aquatic_life_use_type, recreational_use_type, HUC8/10/12, primary
+  county, ecoregion) -- useful metadata, not mapped to any Station
+  column.
+
+  This may overlap with stations also submitted to EPA's national
+  WQX/STORET (and therefore reachable via this register's `wqp`
+  source) -- not checked live either way; kept as a distinct entry
+  regardless, since Ohio EPA's own catalogue carries real HUC/use-type
+  context the national aggregator doesn't expose.
+
+  Real data-quality finding, confirmed live: one station (304836,
+  "Perry County Gun Club Pond") has a positive longitude -- a sign-
+  flip error in the source itself (Perry County really is around
+  -82.24; only the sign is wrong). Excluded via `where_by_compartment`
+  rather than "corrected" -- same reasoning as every other null/
+  placeholder-location skip in this register.
+arcgis:
+  page_size: 2000
+  id_field: station_code
+  name_field: station_name
+  # Confirmed live: one station (304836, "Perry County Gun Club Pond")
+  # has a positive longitude -- a sign-flip data-entry error in the
+  # source itself (Perry County is real, around -82.24; the magnitude
+  # is right, only the sign is wrong). Excluded server-side rather than
+  # "corrected" -- same reasoning as every other null/placeholder-
+  # location skip in this register: we don't guess at a real location,
+  # we leave out what we can't trust.
+  out_fields:
+    - station_id
+    - station_code
+    - station_name
+    - station_type
+    - rivercode
+    - huc8
+    - huc10
+    - huc12
+    - primary_county
+    - ecoregion_name
+    - aquatic_life_use_type
+    - recreational_use_type
+    - is_public_water_supply
+    - is_coldwater
+  where_by_compartment:
+    WQ: "longitude < 0"

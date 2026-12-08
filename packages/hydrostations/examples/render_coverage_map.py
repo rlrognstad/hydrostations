@@ -215,6 +215,12 @@ _SOURCE_REGION_MATCH: dict[str, dict] = {
     "nbi": {"iso_a3": ["BDI", "COD", "ETH", "KEN", "RWA", "SSD", "SDN", "TZA", "UGA"]},
     "conagua": {"iso_a3": ["MEX"]},
     "conagua_sih": {"iso_a3": ["MEX"]},
+    # Ohio sub-national, same precedent as waterinfo/Flanders: USA's
+    # whole-country shape clipped down to each entry's own Ohio-only
+    # `coverage` bbox below.
+    "ohio_epa_wq": {"iso_a3": ["USA"]},
+    "ohio_epa_gw": {"iso_a3": ["USA"]},
+    "ohio_dams": {"iso_a3": ["USA"]},
     "wise": {"continent": ["Europe"]},
     "sierem": {"continent": ["Africa", "Europe"]},
     "waterinfo": {"iso_a3": ["BEL"]},  # clipped to the Flanders-only bbox below
